@@ -1,0 +1,15 @@
+{
+  "name": "face-capture-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Biometric Face Capture Suite: Full Face (6-Pose) & Single Face (with Blink Liveness)",
+  "scripts": {
+    "dev:full:frontend": "cd FullFaceCapture/frontend && npm run dev",
+    "dev:full:backend": "cd FullFaceCapture/backend && npm run dev",
+    "dev:single:frontend": "cd SingleFaceCapture/frontend && npm run dev",
+    "dev:single:backend": "cd SingleFaceCapture/backend && npm run dev",
+    "build:full": "cd FullFaceCapture && npm run build",
+    "build:single": "cd SingleFaceCapture && npm run build",
+    "build": "npm run build:full && npm run build:single"
+  }
+}

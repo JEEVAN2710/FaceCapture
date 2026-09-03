@@ -1,0 +1,14 @@
+{
+  "name": "full-face-capture-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Premium 6-Angle Guided Biometric Face Capture System",
+  "scripts": {
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "dev": "npm run dev:frontend"
+  }
+}

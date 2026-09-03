@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Production builds
+dist/
+build/
+SingleFaceCapture/frontend/dist/
+SingleFaceCapture/backend/dist/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Backend uploads & temp
+uploads/*
+!uploads/.gitkeep
+SingleFaceCapture/backend/uploads/*
+!SingleFaceCapture/backend/uploads/.gitkeep
+
+# Large models (>100MB) & Archives
+*.zip
+SingleFaceCapture.zip
+*.onnx
+!SingleFaceCapture/backend/models/w600k_mbf.onnx
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+uploads/*
+!uploads/.gitkeep
+.env
+*.log
+
+# Large model files (>100MB)
+*.onnx
+!models/w600k_mbf.onnx
+
+# ZIP archives
+*.zip
+SingleFaceCapture.zip
