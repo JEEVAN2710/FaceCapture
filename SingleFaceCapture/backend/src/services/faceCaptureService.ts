@@ -12,6 +12,19 @@ export interface ProcessFaceCaptureParams {
   qualityScore?: number | string;
   brightnessScore?: number | string;
   sharpnessScore?: number | string;
+  locationMetadata?: {
+    ipAddress: string;
+    latitude: number | null;
+    longitude: number | null;
+    accuracyMeters: number | null;
+    formattedAddress: string | null;
+    city: string | null;
+    state: string | null;
+    postalCode: string | null;
+    country: string | null;
+    ispName: string | null;
+    isVpnOrProxy: boolean;
+  };
 }
 
 export class FaceCaptureService {
@@ -71,7 +84,9 @@ export class FaceCaptureService {
     const brightnessScore = params.brightnessScore !== undefined ? parseFloat(params.brightnessScore.toString()) : undefined;
     const sharpnessScore = params.sharpnessScore !== undefined ? parseFloat(params.sharpnessScore.toString()) : undefined;
 
-    // 3. Store in Repository
+    const loc = params.locationMetadata;
+
+    // 3. Store in Repository with IP and Geo Location
     const faceCaptureId = await faceCaptureRepository.createFaceCapture({
       userId: userIdNum,
       imageBase64,
@@ -80,13 +95,39 @@ export class FaceCaptureService {
       qualityScore,
       brightnessScore,
       sharpnessScore,
+      ipAddress: loc?.ipAddress,
+      latitude: loc?.latitude ?? undefined,
+      longitude: loc?.longitude ?? undefined,
+      accuracyMeters: loc?.accuracyMeters ?? undefined,
+      formattedAddress: loc?.formattedAddress ?? undefined,
+      city: loc?.city ?? undefined,
+      state: loc?.state ?? undefined,
+      postalCode: loc?.postalCode ?? undefined,
+      country: loc?.country ?? undefined,
+      ispName: loc?.ispName ?? undefined,
+      isVpnOrProxy: loc?.isVpnOrProxy ?? false,
     });
 
-    logger.info(`Face capture stored successfully with ID: ${faceCaptureId} for user ID: ${userIdNum}`);
+    logger.info(`Face capture stored successfully with ID: ${faceCaptureId} for user ID: ${userIdNum} (Geo: ${loc?.city || 'N/A'}, IP: ${loc?.ipAddress || 'N/A'})`);
 
     return {
       success: true,
       faceCaptureId,
+      location: loc
+        ? {
+            ipAddress: loc.ipAddress,
+            latitude: loc.latitude,
+            longitude: loc.longitude,
+            accuracyMeters: loc.accuracyMeters,
+            formattedAddress: loc.formattedAddress,
+            city: loc.city,
+            state: loc.state,
+            postalCode: loc.postalCode,
+            country: loc.country,
+            ispName: loc.ispName,
+            isVpnOrProxy: loc.isVpnOrProxy,
+          }
+        : undefined,
       message: 'Face capture stored successfully',
     };
   }

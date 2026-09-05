@@ -33,6 +33,27 @@ export interface VerificationResponse {
   message?: string;
 }
 
+export interface CaptureLocationInfo {
+  ipAddress: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  accuracyMeters: number | null;
+  formattedAddress: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  country: string | null;
+  ispName: string | null;
+  isVpnOrProxy: boolean;
+}
+
+export interface StoreFaceCaptureResponse {
+  success: boolean;
+  faceCaptureId: number;
+  location?: CaptureLocationInfo;
+  message?: string;
+}
+
 export class ApiClient {
   public getBaseUrl(): string {
     return getApiBaseUrl();
@@ -134,10 +155,13 @@ export class ApiClient {
     qualityScore?: number;
     brightnessScore?: number;
     sharpnessScore?: number;
+    latitude?: number;
+    longitude?: number;
+    accuracy?: number;
     livenessSessionId?: string;
     livenessVerificationToken?: string;
-  }): Promise<{ success: boolean; faceCaptureId: number; message?: string }> {
-    return this.postJson('/api/face-capture', data) as Promise<{ success: boolean; faceCaptureId: number; message?: string }>;
+  }): Promise<StoreFaceCaptureResponse> {
+    return this.postJson('/api/face-capture', data) as Promise<StoreFaceCaptureResponse>;
   }
 
   public async createVerification(data: {

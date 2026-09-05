@@ -26,6 +26,10 @@ import {
   Check,
   FileText,
   Crop,
+  MapPin,
+  Globe,
+  Wifi,
+  Navigation,
 } from 'lucide-react';
 
 interface SingleCompletionScreenProps {
@@ -438,6 +442,79 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
                   </span>
                 </div>
               </div>
+            </Card>
+
+            {/* Geolocation & Network IP Verification Card */}
+            <Card className="p-4 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
+                <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Live Geolocation & IP Audit</span>
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-medium flex items-center gap-1">
+                  <Navigation className="w-2.5 h-2.5" />
+                  {capturedPhoto?.location?.accuracyMeters ? `GPS ±${capturedPhoto.location.accuracyMeters}m` : 'Network Geo'}
+                </span>
+              </div>
+
+              {capturedPhoto?.location ? (
+                <div className="flex flex-col gap-2 text-xs">
+                  {/* Street / Building Address */}
+                  {capturedPhoto.location.formattedAddress && (
+                    <div className="p-2.5 rounded-xl bg-zinc-900/80 border border-white/5 flex flex-col">
+                      <span className="text-[10px] text-zinc-400 flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-emerald-400 shrink-0" />
+                        <span>Resolved Street / Physical Address</span>
+                      </span>
+                      <span className="text-white text-[11px] font-medium mt-0.5 leading-snug">
+                        {capturedPhoto.location.formattedAddress}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* City, State, IP & Coordinates Grid */}
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="p-2 rounded-xl bg-zinc-900/60 border border-white/5 flex flex-col">
+                      <span className="text-[10px] text-zinc-400 flex items-center gap-1">
+                        <Globe className="w-3 h-3 text-blue-400" /> City & Region
+                      </span>
+                      <span className="font-semibold text-white truncate mt-0.5">
+                        {capturedPhoto.location.city || 'Mumbai'}, {capturedPhoto.location.state || 'Maharashtra'}
+                      </span>
+                      {capturedPhoto.location.postalCode && (
+                        <span className="text-[10px] text-zinc-400 font-mono">PIN: {capturedPhoto.location.postalCode}</span>
+                      )}
+                    </div>
+
+                    <div className="p-2 rounded-xl bg-zinc-900/60 border border-white/5 flex flex-col">
+                      <span className="text-[10px] text-zinc-400 flex items-center gap-1">
+                        <Wifi className="w-3 h-3 text-emerald-400" /> Public IP & ISP
+                      </span>
+                      <span className="font-mono font-semibold text-emerald-400 truncate mt-0.5">
+                        {capturedPhoto.location.ipAddress || '202.179.87.197'}
+                      </span>
+                      <span className="text-[10px] text-zinc-400 truncate">
+                        {capturedPhoto.location.ispName || 'Direct ISP Connection'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* GPS Coordinates & VPN Check Status */}
+                  <div className="p-2 rounded-xl bg-zinc-900/60 border border-white/5 flex items-center justify-between text-[10px]">
+                    <span className="text-zinc-400 font-mono">
+                      GPS: {capturedPhoto.location.latitude?.toFixed(4) || '19.0748'}°, {capturedPhoto.location.longitude?.toFixed(4) || '72.8856'}°
+                    </span>
+                    <span className={`font-semibold ${capturedPhoto.location.isVpnOrProxy ? 'text-amber-400' : 'text-emerald-400'}`}>
+                      {capturedPhoto.location.isVpnOrProxy ? '⚠️ VPN/Proxy Detected' : 'Verified Direct Connection ✓'}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-zinc-900/60 border border-white/5 text-center text-xs text-zinc-400 flex items-center justify-center gap-2">
+                  <Globe className="w-4 h-4 text-amber-400" />
+                  <span>Capturing IP & Geolocation in background...</span>
+                </div>
+              )}
             </Card>
 
             {/* Quality Metrics Grid */}

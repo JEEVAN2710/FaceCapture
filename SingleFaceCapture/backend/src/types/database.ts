@@ -28,6 +28,17 @@ export interface FaceCaptureRow extends RowDataPacket {
   quality_score: number | null;
   brightness_score: number | null;
   sharpness_score: number | null;
+  ip_address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  accuracy_meters: number | null;
+  formatted_address: string | null;
+  city: string | null;
+  state: string | null;
+  postal_code: string | null;
+  country: string | null;
+  isp_name: string | null;
+  is_vpn_or_proxy: number; // MySQL tinyint (0 or 1)
   created_at: Date;
 }
 
@@ -83,11 +94,35 @@ export interface CreateFaceCaptureDto {
   qualityScore?: number;
   brightnessScore?: number;
   sharpnessScore?: number;
+  ipAddress?: string;
+  latitude?: number;
+  longitude?: number;
+  accuracyMeters?: number;
+  formattedAddress?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  country?: string;
+  ispName?: string;
+  isVpnOrProxy?: boolean;
 }
 
 export interface CreateFaceCaptureResponse {
   success: boolean;
   faceCaptureId: number;
+  location?: {
+    ipAddress: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    accuracyMeters: number | null;
+    formattedAddress: string | null;
+    city: string | null;
+    state: string | null;
+    postalCode: string | null;
+    country: string | null;
+    ispName: string | null;
+    isVpnOrProxy: boolean;
+  };
   message?: string;
 }
 

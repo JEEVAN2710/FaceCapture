@@ -12,6 +12,7 @@ import { EyeStateDetector } from '../face-engine/eyeStateDetector';
 import { AntiSpoofDetector } from '../face-engine/antiSpoofDetector';
 import { PhoneDetector } from '../face-engine/phoneDetector';
 import { livenessEngine, ChallengeStep, LivenessChallengeType } from '../liveness-engine';
+import { useLiveGeolocation } from './useLiveGeolocation';
 
 export const SINGLE_POSE: PoseInfo = {
   step: 'CENTER',
@@ -165,6 +166,9 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
     requireRemoveGlasses
   );
 
+  // 3. Live Geolocation capture hook
+  const { requestCoordinates } = useLiveGeolocation();
+
   const holdTrackerRef = useRef<HoldSteadyTracker>(new HoldSteadyTracker(400));
   const isExecutingCaptureRef = useRef<boolean>(false);
   const hasPlayedLockChimeRef = useRef<boolean>(false);
@@ -276,16 +280,13 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
   }, []);
 
   /**
-   * Snaps real camera video frame and uploads to Node.js backend & MySQL
+   * Final Shutter Execution: Capture live frame, check liveness, reverse-geocode & store in DB
    */
   const capturePhoto = useCallback(async () => {
-    if (isExecutingCaptureRef.current) return;
-
     const video = videoRef.current;
-    if (!video || video.videoWidth === 0 || video.readyState < 2) {
-      console.warn('Video not ready for capture');
-      return;
-    }
+    if (!video || !isStreaming) return;
+
+    if (isExecutingCaptureRef.current) return;
 
     const phoneResult = PhoneDetector.getLatestResult();
     const isScreenOrPhoneSpoof =
@@ -360,21 +361,30 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
         console.warn('Filesystem upload notice:', fsErr);
       }
 
-      // 4. Persist Face Capture to MySQL
+      // 4. Request hardware GPS coordinates & Persist to MySQL
+      let resolvedLoc: any = null;
       if (user?.userId) {
         try {
+          const liveCoords = await requestCoordinates();
+
           const dbFaceRes = await apiClient.storeFaceCapture({
             userId: user.userId,
             imageBase64: frame.dataUrl,
             qualityScore: qualityResult?.overallQualityScore || 96,
             brightnessScore: qualityResult?.lighting.score || 95,
             sharpnessScore: qualityResult?.sharpness.sharpnessScore || 95,
+            latitude: liveCoords?.latitude,
+            longitude: liveCoords?.longitude,
+            accuracy: liveCoords?.accuracy,
             livenessSessionId,
             livenessVerificationToken: authToken,
           });
 
           if (dbFaceRes.success && dbFaceRes.faceCaptureId) {
             setFaceCaptureId(dbFaceRes.faceCaptureId);
+            if (dbFaceRes.location) {
+              resolvedLoc = dbFaceRes.location;
+            }
 
             // 5. Create Verification Record & Trigger Deep Learning Comparison
             if (pan?.panDocumentId) {
@@ -400,6 +410,7 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
         qualityScore: qualityResult?.overallQualityScore || 96,
         livenessVerified: qualityResult?.eyes?.livenessVerified ?? true,
         isWearingGlasses: qualityResult?.glasses?.isWearingGlasses ?? false,
+        location: resolvedLoc,
         metrics: {
           lighting: qualityResult?.lighting.score || 95,
           centering: qualityResult?.position.centeringScore || 96,
@@ -426,7 +437,7 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
       setIsUploading(false);
       isExecutingCaptureRef.current = false;
     }
-  }, [pan?.panDocumentId, qualityResult, sessionId, user?.userId, videoRef]);
+  }, [pan?.panDocumentId, qualityResult, requestCoordinates, sessionId, user?.userId, videoRef]);
 
   // Real-time automatic hold tracker loop with live MediaPipe validation
   useEffect(() => {

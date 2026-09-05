@@ -15,8 +15,19 @@ export class FaceCaptureRepository {
         file_size,
         quality_score,
         brightness_score,
-        sharpness_score
-      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        sharpness_score,
+        ip_address,
+        latitude,
+        longitude,
+        accuracy_meters,
+        formatted_address,
+        city,
+        state,
+        postal_code,
+        country,
+        isp_name,
+        is_vpn_or_proxy
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
     const [result] = await dbPool.execute<ResultSetHeader>(sql, [
       data.userId,
@@ -26,6 +37,17 @@ export class FaceCaptureRepository {
       data.qualityScore ?? null,
       data.brightnessScore ?? null,
       data.sharpnessScore ?? null,
+      data.ipAddress ?? null,
+      data.latitude ?? null,
+      data.longitude ?? null,
+      data.accuracyMeters ?? null,
+      data.formattedAddress ?? null,
+      data.city ?? null,
+      data.state ?? null,
+      data.postalCode ?? null,
+      data.country ?? null,
+      data.ispName ?? null,
+      data.isVpnOrProxy ? 1 : 0,
     ]);
     return result.insertId;
   }

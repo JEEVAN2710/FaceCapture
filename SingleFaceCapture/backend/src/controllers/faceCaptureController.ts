@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { faceCaptureService } from '../services/faceCaptureService';
+import { LocationService } from '../services/locationService';
 import { livenessSessionService } from '../liveness/services/livenessSessionService';
 import { logger } from '../utils/logger';
 
@@ -17,6 +18,9 @@ export class FaceCaptureController {
         qualityScore,
         brightnessScore,
         sharpnessScore,
+        latitude,
+        longitude,
+        accuracy,
         livenessSessionId,
         livenessVerificationToken,
       } = req.body;
@@ -30,6 +34,13 @@ export class FaceCaptureController {
         }
       }
 
+      // Resolve Real Client IP & Geolocation
+      const locationMetadata = await LocationService.resolveLocation(req, {
+        latitude: latitude !== undefined ? parseFloat(latitude) : undefined,
+        longitude: longitude !== undefined ? parseFloat(longitude) : undefined,
+        accuracy: accuracy !== undefined ? parseFloat(accuracy) : undefined,
+      });
+
       const result = await faceCaptureService.storeFaceCapture({
         userId,
         fileBuffer: file ? file.buffer : undefined,
@@ -39,6 +50,7 @@ export class FaceCaptureController {
         qualityScore,
         brightnessScore,
         sharpnessScore,
+        locationMetadata,
       });
 
       res.status(201).json(result);

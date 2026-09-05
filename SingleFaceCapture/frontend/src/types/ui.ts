@@ -49,12 +49,27 @@ export interface PoseInfo {
   targetPitch: number;
 }
 
+export interface CapturedLocationData {
+  ipAddress: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  accuracyMeters: number | null;
+  formattedAddress: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  country: string | null;
+  ispName: string | null;
+  isVpnOrProxy: boolean;
+}
+
 export interface CapturedSingleFaceItem {
   thumbnailDataUrl: string;
   capturedAt: string;
   qualityScore: number;
   livenessVerified: boolean;
   isWearingGlasses?: boolean;
+  location?: CapturedLocationData;
   metrics: {
     lighting: number;
     centering: number;
