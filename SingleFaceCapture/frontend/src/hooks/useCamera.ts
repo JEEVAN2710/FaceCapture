@@ -60,27 +60,31 @@ export const useCamera = ({
       let stream: MediaStream | null = null;
 
       try {
-        // Try ideal constraints first
-        const primaryConstraints: MediaStreamConstraints = {
-          audio: false,
-          video: {
-            deviceId: deviceId ? { exact: deviceId } : undefined,
-            facingMode: deviceId ? undefined : facingMode,
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            frameRate: { ideal: 30 },
-          },
-        };
-
+        // Multi-tier progressive constraints fallback for maximum mobile and desktop compatibility
         try {
-          stream = await navigator.mediaDevices.getUserMedia(primaryConstraints);
-        } catch (constraintErr) {
-          console.warn('Primary camera constraints failed, trying basic video constraints...', constraintErr);
-          // Fallback for older or low-res webcams
           stream = await navigator.mediaDevices.getUserMedia({
             audio: false,
-            video: deviceId ? { deviceId: { exact: deviceId } } : true,
+            video: {
+              deviceId: deviceId ? { exact: deviceId } : undefined,
+              facingMode: deviceId ? undefined : { ideal: facingMode },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
           });
+        } catch (err1) {
+          try {
+            console.warn('Tier 1 camera constraints failed, trying facingMode fallback...', err1);
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode },
+            });
+          } catch (err2) {
+            console.warn('Tier 2 camera constraints failed, trying basic video: true...', err2);
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: true,
+            });
+          }
         }
 
         // If another request started while getUserMedia was resolving, discard this stream

@@ -26,6 +26,7 @@ import {
   MapPin,
   Smartphone,
   QrCode,
+  RefreshCw,
 } from 'lucide-react';
 
 interface SingleFaceCapturePageProps {
@@ -46,6 +47,9 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isHandoffModalOpen, setIsHandoffModalOpen] = useState(false);
   const [screenFlash, setScreenFlash] = useState(false);
+
+  const isHandoffMode = Boolean(handoffToken);
+  const isMobileDevice = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
   // Unified Single Biometric Capture Session Hook with MySQL persistence
   const {
@@ -198,7 +202,7 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-1.5">
-            {user && pan && (
+            {user && pan && !isHandoffMode && !isMobileDevice && (
               <Button
                 variant="primary"
                 size="sm"
@@ -209,6 +213,13 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
               >
                 <span>Capture on Phone</span>
               </Button>
+            )}
+
+            {(isHandoffMode || isMobileDevice) && (
+              <div className="hidden xs:flex sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-[11px] text-blue-300 font-medium">
+                <Smartphone className="w-3 h-3 text-blue-400" />
+                <span>Mobile Camera Active</span>
+              </div>
             )}
 
             {onOpenGallery && (
@@ -322,24 +333,46 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
         {/* Fallback Switch to Phone Card if Camera has Error */}
         {cameraError && user && pan && (
           <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 max-w-sm mx-auto p-5 rounded-3xl bg-zinc-950/95 border border-white/20 backdrop-blur-xl flex flex-col items-center text-center gap-3.5 z-40 shadow-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-400">
-              <Smartphone className="w-6 h-6" />
+            <div
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                isHandoffMode || isMobileDevice
+                  ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-400'
+                  : 'bg-blue-500/20 border border-blue-500/40 text-blue-400'
+              }`}
+            >
+              {isHandoffMode || isMobileDevice ? <Eye className="w-6 h-6" /> : <Smartphone className="w-6 h-6" />}
             </div>
             <div>
-              <h4 className="text-sm font-bold text-white">PC Camera Unavailable</h4>
+              <h4 className="text-sm font-bold text-white">
+                {isHandoffMode || isMobileDevice ? 'Camera Permission Required' : 'PC Camera Unavailable'}
+              </h4>
               <p className="text-xs text-zinc-400 mt-1">
-                You can smoothly continue this verification on your smartphone using your phone's front camera.
+                {isHandoffMode || isMobileDevice
+                  ? 'Please tap below to enable your mobile front camera for biometric face verification.'
+                  : "You can smoothly continue this verification on your smartphone using your phone's front camera."}
               </p>
             </div>
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => setIsHandoffModalOpen(true)}
-              leftIcon={<QrCode className="w-4 h-4" />}
-              className="w-full justify-center text-xs py-2 bg-blue-600 hover:bg-blue-500 shadow-glow-blue font-semibold"
-            >
-              Capture with Phone (QR Code)
-            </Button>
+            {isHandoffMode || isMobileDevice ? (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => restartStream()}
+                leftIcon={<RefreshCw className="w-4 h-4" />}
+                className="w-full justify-center text-xs py-2 bg-emerald-600 hover:bg-emerald-500 shadow-glow-green font-semibold"
+              >
+                Tap to Allow Camera Access
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => setIsHandoffModalOpen(true)}
+                leftIcon={<QrCode className="w-4 h-4" />}
+                className="w-full justify-center text-xs py-2 bg-blue-600 hover:bg-blue-500 shadow-glow-blue font-semibold"
+              >
+                Capture with Phone (QR Code)
+              </Button>
+            )}
           </div>
         )}
       </main>
