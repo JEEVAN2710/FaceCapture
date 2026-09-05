@@ -39,7 +39,7 @@ export function App() {
   };
 
   return (
-    <div className="w-full h-full min-h-screen bg-black font-sans select-none overflow-hidden">
+    <div className="w-full min-h-screen bg-black font-sans select-none overflow-x-hidden overflow-y-auto">
       {currentStep === 'USER_REGISTRATION' && (
         <UserRegistrationStep onSuccess={handleUserCreated} />
       )}

@@ -47,16 +47,12 @@
 
   html, body, #root {
     min-height: 100%;
+    width: 100%;
     overflow-x: hidden;
   }
 
-  @media (min-width: 768px) {
-    html, body, #root {
-      height: 100%;
-      max-height: 100vh;
-      overflow: hidden;
-      overscroll-behavior: none;
-    }
+  body {
+    overflow-y: auto;
   }
 
   html {

@@ -170,9 +170,9 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
   const panDisplaySrc = !showFullDoc && panCroppedSrc ? panCroppedSrc : (panFullDocSrc || panCroppedSrc);
 
   return (
-    <div className="min-h-screen w-full bg-black text-white p-4 sm:p-8 flex flex-col items-center justify-between selection:bg-emerald-500/30 overflow-y-auto">
+    <div className="min-h-screen w-full bg-black text-white p-4 sm:p-8 flex flex-col items-center selection:bg-emerald-500/30 overflow-y-auto overflow-x-hidden">
       {/* Top Brand Header */}
-      <header className="w-full max-w-4xl flex items-center justify-between pb-3">
+      <header className="w-full max-w-4xl flex items-center justify-between pb-3 shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-zinc-900/80 border border-white/10 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-apple-accent" />
@@ -208,7 +208,7 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
       </header>
 
       {/* Main Content Area */}
-      <main className="w-full max-w-4xl flex flex-col gap-5 my-auto py-2">
+      <main className="w-full max-w-4xl flex flex-col gap-5 py-4 flex-1">
         {/* Comparison Hero Verdict Banner */}
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
@@ -585,7 +585,7 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
       </main>
 
       {/* Action Buttons Footer */}
-      <footer className="w-full max-w-4xl pt-4 pb-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/10">
+      <footer className="w-full max-w-4xl pt-4 pb-8 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/10 mt-auto shrink-0">
         <Button
           variant="glass"
           size="lg"
