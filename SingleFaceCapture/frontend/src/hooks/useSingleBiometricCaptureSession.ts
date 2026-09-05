@@ -118,14 +118,18 @@ export const ERROR_MESSAGES: Record<ErrorCode, { title: string; subtitle: string
 
 const generateSessionId = () => `session_single_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
+import { handoffClient } from '../services/handoffClient';
+
 interface UseSingleBiometricCaptureSessionProps {
   user?: { userId: number; fullName: string; email: string } | null;
   pan?: { panDocumentId: number; panNumber: string; panName: string } | null;
+  handoffToken?: string | null;
 }
 
 export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptureSessionProps) => {
   const user = props?.user;
   const pan = props?.pan;
+  const handoffToken = props?.handoffToken;
 
   const [activeScreen, setActiveScreen] = useState<'CAPTURE' | 'COMPLETION'>('CAPTURE');
   const [manualGuideState, setManualGuideState] = useState<GuideState | null>(null);
@@ -363,6 +367,7 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
 
       // 4. Request hardware GPS coordinates & Persist to MySQL
       let resolvedLoc: any = null;
+      let latestVerification = null;
       if (user?.userId) {
         try {
           const liveCoords = await requestCoordinates();
@@ -396,7 +401,34 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
               });
               if (verifRes.success) {
                 setVerification(verifRes);
+                latestVerification = verifRes;
               }
+            }
+
+            // 6. If operating as a mobile handoff session, notify backend immediately
+            if (handoffToken) {
+              handoffClient.completeHandoff(handoffToken, {
+                faceCaptureId: dbFaceRes.faceCaptureId,
+                verification: latestVerification,
+                capturedPhoto: {
+                  thumbnailDataUrl: thumbUrl,
+                  capturedAt: new Date().toISOString(),
+                  qualityScore: qualityResult?.overallQualityScore || 96,
+                  livenessVerified: qualityResult?.eyes?.livenessVerified ?? true,
+                  isWearingGlasses: qualityResult?.glasses?.isWearingGlasses ?? false,
+                  location: resolvedLoc,
+                  metrics: {
+                    lighting: qualityResult?.lighting.score || 95,
+                    centering: qualityResult?.position.centeringScore || 96,
+                    sharpness: qualityResult?.sharpness.sharpnessScore || 95,
+                    poseAccuracy: qualityResult?.pose.overallPoseScore || 98,
+                    eyeOpenness: qualityResult?.eyes.score || 98,
+                    livenessScore: qualityResult?.eyes.livenessVerified ? 100 : 90,
+                    occlusionScore: qualityResult?.occlusion?.occlusionScore || 100,
+                  },
+                },
+                location: resolvedLoc,
+              }).catch((hndErr) => console.warn('Handoff completion report notice:', hndErr));
             }
           }
         } catch (mySqlErr) {
@@ -437,7 +469,7 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
       setIsUploading(false);
       isExecutingCaptureRef.current = false;
     }
-  }, [pan?.panDocumentId, qualityResult, requestCoordinates, sessionId, user?.userId, videoRef]);
+  }, [handoffToken, pan?.panDocumentId, qualityResult, requestCoordinates, sessionId, user?.userId, videoRef]);
 
   // Real-time automatic hold tracker loop with live MediaPipe validation
   useEffect(() => {
@@ -706,6 +738,19 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
     voiceGuidance.speak(SINGLE_POSE.instruction, true);
   }, [initLivenessSession, restartStream, stopAutoSimulation]);
 
+  const setCompletedState = useCallback((data: {
+    capturedPhoto: CapturedSingleFaceItem;
+    faceCaptureId: number;
+    verification?: any;
+  }) => {
+    setCapturedPhoto(data.capturedPhoto);
+    setFaceCaptureId(data.faceCaptureId);
+    if (data.verification) {
+      setVerification(data.verification);
+    }
+    setActiveScreen('COMPLETION');
+  }, []);
+
   return {
     videoRef,
     isStreaming,
@@ -745,5 +790,6 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
     voiceEnabled,
     setVoiceEnabled,
     restartStream,
+    setCompletedState,
   };
 };

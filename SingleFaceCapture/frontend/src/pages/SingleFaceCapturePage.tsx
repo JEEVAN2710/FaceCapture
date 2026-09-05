@@ -9,6 +9,7 @@ import { HelpModal } from '../components/common/HelpModal';
 import { SingleCompletionScreen } from './SingleCompletionScreen';
 import { Button } from '../components/common/Button';
 import { LivenessDebugOverlay } from '../components/dev/LivenessDebugOverlay';
+import { PhoneHandoffModal } from '../components/camera/PhoneHandoffModal';
 import {
   ShieldCheck,
   HelpCircle,
@@ -23,12 +24,15 @@ import {
   User as UserIcon,
   CreditCard,
   MapPin,
+  Smartphone,
+  QrCode,
 } from 'lucide-react';
 
 interface SingleFaceCapturePageProps {
   onOpenGallery?: () => void;
   user?: { userId: number; fullName: string; email: string } | null;
   pan?: { panDocumentId: number; panNumber: string; panName: string; panImageBase64?: string } | null;
+  handoffToken?: string | null;
   onNewSession?: () => void;
 }
 
@@ -36,9 +40,11 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
   onOpenGallery,
   user,
   pan,
+  handoffToken,
   onNewSession,
 }) => {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isHandoffModalOpen, setIsHandoffModalOpen] = useState(false);
   const [screenFlash, setScreenFlash] = useState(false);
 
   // Unified Single Biometric Capture Session Hook with MySQL persistence
@@ -72,7 +78,8 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
     soundEnabled,
     setSoundEnabled,
     restartStream,
-  } = useSingleBiometricCaptureSession({ user, pan });
+    setCompletedState,
+  } = useSingleBiometricCaptureSession({ user, pan, handoffToken });
 
   const { isGpsActive, accuracy: gpsAccuracy, requestCoordinates, permissionState: gpsPermissionState } = useLiveGeolocation();
 
@@ -191,6 +198,19 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-1.5">
+            {user && pan && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setIsHandoffModalOpen(true)}
+                leftIcon={<Smartphone className="w-3.5 h-3.5" />}
+                className="text-xs py-1 px-2.5 bg-blue-600 hover:bg-blue-500 border border-blue-400/40 text-white font-semibold shadow-glow-blue flex items-center gap-1.5"
+                title="Switch to Phone Camera via QR Code"
+              >
+                <span>Capture on Phone</span>
+              </Button>
+            )}
+
             {onOpenGallery && (
               <Button
                 variant="glass"
@@ -298,6 +318,30 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
           onToggleFlash={() => setScreenFlash(!screenFlash)}
           qualityResult={qualityResult}
         />
+
+        {/* Fallback Switch to Phone Card if Camera has Error */}
+        {cameraError && user && pan && (
+          <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 max-w-sm mx-auto p-5 rounded-3xl bg-zinc-950/95 border border-white/20 backdrop-blur-xl flex flex-col items-center text-center gap-3.5 z-40 shadow-2xl">
+            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-400">
+              <Smartphone className="w-6 h-6" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-white">PC Camera Unavailable</h4>
+              <p className="text-xs text-zinc-400 mt-1">
+                You can smoothly continue this verification on your smartphone using your phone's front camera.
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setIsHandoffModalOpen(true)}
+              leftIcon={<QrCode className="w-4 h-4" />}
+              className="w-full justify-center text-xs py-2 bg-blue-600 hover:bg-blue-500 shadow-glow-blue font-semibold"
+            >
+              Capture with Phone (QR Code)
+            </Button>
+          </div>
+        )}
       </main>
 
       {/* 3. Footer */}
@@ -317,7 +361,22 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
         </div>
       </footer>
 
-      {/* 4. Help Modal */}
+      {/* 4. Phone Handoff QR Code Modal */}
+      {user && pan && (
+        <PhoneHandoffModal
+          isOpen={isHandoffModalOpen}
+          onClose={() => setIsHandoffModalOpen(false)}
+          user={user}
+          pan={pan}
+          onHandoffComplete={(result) => {
+            if (result?.capturedPhoto && result?.faceCaptureId) {
+              setCompletedState(result);
+            }
+          }}
+        />
+      )}
+
+      {/* 5. Help Modal */}
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
 
       {/* 5. Developer Liveness Debug Overlay */}

@@ -12,6 +12,7 @@ import faceCaptureRoutes from './routes/faceCaptureRoutes';
 import verificationRoutes from './routes/verificationRoutes';
 import captureRoutes from './routes/captureRoutes';
 import livenessRoutes from './liveness/routes/livenessRoutes';
+import handoffRoutes from './routes/handoffRoutes';
 
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
@@ -71,6 +72,7 @@ app.use('/api/face-capture', faceCaptureRoutes);
 app.use('/api/face-verification', verificationRoutes);
 app.use('/api/capture', captureRoutes);
 app.use('/api/liveness', livenessRoutes);
+app.use('/api/handoff', handoffRoutes);
 
 // Root informational endpoint
 app.get('/', (_req, res) => {
