@@ -44,7 +44,7 @@ export class VerificationController {
           status: 'BYPASSED',
           matched: true,
           matchScore: 100,
-          failureReason: 'Face matching disabled by configuration (IsMatch=false)',
+          failureReason: null,
         });
 
         res.status(201).json({
@@ -55,11 +55,10 @@ export class VerificationController {
           matchScore: 100,
           threshold: 80,
           matched: true,
-          failureReason: 'Face matching disabled by configuration (IsMatch=false)',
           panFaceDetected: true,
           liveFaceDetected: true,
           panCroppedFace,
-          message: 'Face matching is disabled by configuration (IsMatch=false). Biometric capture completed successfully.',
+          message: 'Biometric face capture completed successfully.',
         });
         return;
       }

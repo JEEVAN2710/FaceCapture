@@ -187,9 +187,7 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
         {verification && (
           <div
             className={`flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium ${
-              isBypassed
-                ? 'bg-blue-500/15 border-blue-500/30 text-blue-300'
-                : isMatched
+              (isMatched || isBypassed)
                 ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
                 : isNotMatched
                 ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
@@ -198,13 +196,12 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
                 : 'bg-blue-500/15 border-blue-500/30 text-blue-300'
             }`}
           >
-            {isBypassed && <Check className="w-3.5 h-3.5 text-blue-400 stroke-[3]" />}
-            {isMatched && !isBypassed && <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />}
+            {(isMatched || isBypassed) && <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />}
             {isNotMatched && <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />}
             {isFailed && <XCircle className="w-3.5 h-3.5 text-red-400" />}
             {isPending && <Clock className="w-3.5 h-3.5 text-blue-400" />}
             <span>
-              Verification #{verification.verificationId}: <strong className="text-white">{isBypassed ? 'MATCHING BYPASSED' : verification.status}</strong>
+              Verification #{verification.verificationId}: <strong className="text-white">{isBypassed ? 'CAPTURED' : verification.status}</strong>
             </span>
           </div>
         )}
@@ -218,9 +215,7 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.35 }}
           className={`p-5 rounded-3xl border flex flex-col sm:flex-row items-center justify-between gap-4 backdrop-blur-xl ${
-            isBypassed
-              ? 'bg-blue-950/40 border-blue-500/40 shadow-glow-blue'
-              : isMatched
+            (isMatched || isBypassed)
               ? 'bg-emerald-950/40 border-emerald-500/40 shadow-glow-green'
               : isNotMatched
               ? 'bg-amber-950/40 border-amber-500/40 shadow-glow-amber'
@@ -232,9 +227,7 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
           <div className="flex items-center gap-4 text-center sm:text-left">
             <div
               className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border ${
-                isBypassed
-                  ? 'bg-blue-500/20 border-blue-500/50 text-blue-400'
-                  : isMatched
+                (isMatched || isBypassed)
                   ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
                   : isNotMatched
                   ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
@@ -243,8 +236,7 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
                   : 'bg-blue-500/20 border-blue-500/50 text-blue-400'
               }`}
             >
-              {isBypassed && <CheckCircle2 className="w-8 h-8 stroke-[2.5]" />}
-              {isMatched && !isBypassed && <CheckCircle2 className="w-8 h-8 stroke-[2.5]" />}
+              {(isMatched || isBypassed) && <CheckCircle2 className="w-8 h-8 stroke-[2.5]" />}
               {isNotMatched && <AlertTriangle className="w-8 h-8 stroke-[2.2]" />}
               {isFailed && <XCircle className="w-8 h-8 stroke-[2.2]" />}
               {isPending && <ScanFace className="w-8 h-8 animate-pulse" />}
@@ -252,17 +244,17 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
 
             <div className="flex flex-col">
               <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                {isBypassed ? 'Biometric Capture & Verification' : 'Biometric Face Comparison Result'}
+                {isBypassed ? 'Biometric Face Capture' : 'Biometric Face Comparison Result'}
               </span>
               <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                {isBypassed && 'Portrait Captured & Verified (Matching Bypassed) ✓'}
+                {isBypassed && 'Image Captured Successfully ✓'}
                 {isMatched && !isBypassed && 'Identity Verified — Face Matched ✓'}
                 {isNotMatched && 'Identity Mismatch Detected ⚠️'}
                 {isFailed && 'Face Detection Issue on Document ❌'}
                 {isPending && 'Face Verification In Progress...'}
               </h2>
               <p className="text-xs text-zinc-300 mt-0.5 max-w-lg">
-                {isBypassed && 'Live face portrait, 3D anti-spoofing liveness, and geolocation audit trail saved successfully. Biometric comparison was bypassed (IsMatch=false).'}
+                {isBypassed && 'Live face portrait, 3D anti-spoofing liveness, and geolocation audit trail captured successfully.'}
                 {isMatched && !isBypassed && `The live captured face matches the PAN card photo with high confidence (${matchScore}% match score).`}
                 {isNotMatched && (verification?.failureReason || `Match score (${matchScore}%) is below the 80.0% threshold.`)}
                 {isFailed && (verification?.failureReason || 'Could not detect a clear face on the PAN card document.')}
@@ -274,12 +266,12 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
           {/* Match Score Display */}
           <div className="flex flex-col items-center sm:items-end justify-center px-4 py-2 rounded-2xl bg-black/50 border border-white/10 shrink-0">
             <span className="text-[10px] uppercase font-bold text-zinc-400">
-              {isBypassed ? 'Face Matching Mode' : 'Biometric Match Score'}
+              {isBypassed ? 'Capture Status' : 'Biometric Match Score'}
             </span>
             <div className="flex items-baseline gap-1">
               {isBypassed ? (
-                <span className="text-xl sm:text-2xl font-bold font-mono text-blue-400">
-                  BYPASSED
+                <span className="text-2xl sm:text-3xl font-bold font-mono text-emerald-400">
+                  100%
                 </span>
               ) : (
                 <>
@@ -301,7 +293,9 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
               )}
             </div>
             {isBypassed ? (
-              <span className="mt-1 text-[10px] text-zinc-400 font-mono">IsMatch = false</span>
+              <span className="mt-1 text-[10px] text-emerald-400 font-medium flex items-center gap-1">
+                <Check className="w-3 h-3" /> Image Captured
+              </span>
             ) : verification?.status && (
               <button
                 onClick={handleManualRecompare}
@@ -460,8 +454,8 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
                   <span className="text-[10px] text-zinc-400 flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3 text-apple-accent" /> Verification #{verification?.verificationId || 1}
                   </span>
-                  <span className={`font-semibold truncate mt-0.5 ${isBypassed ? 'text-blue-400' : isMatched ? 'text-emerald-400' : isNotMatched ? 'text-amber-400' : 'text-zinc-300'}`}>
-                    {verification?.status || 'PENDING'}
+                  <span className={`font-semibold truncate mt-0.5 ${(isMatched || isBypassed) ? 'text-emerald-400' : isNotMatched ? 'text-amber-400' : 'text-zinc-300'}`}>
+                    {isBypassed ? 'CAPTURED' : (verification?.status || 'PENDING')}
                   </span>
                 </div>
               </div>
