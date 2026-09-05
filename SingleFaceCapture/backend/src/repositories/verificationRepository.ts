@@ -44,6 +44,38 @@ export class VerificationRepository {
     const [rows] = await dbPool.execute<FaceVerificationRow[]>(sql, [userId]);
     return rows;
   }
+
+  /**
+   * Update verification record with match result or bypass state
+   */
+  public async updateVerificationResult(
+    id: number,
+    data: {
+      matchScore?: number | null;
+      threshold?: number;
+      matched?: boolean;
+      status: 'PENDING' | 'PROCESSING' | 'MATCHED' | 'NOT_MATCHED' | 'FAILED' | 'BYPASSED' | 'DISABLED';
+      failureReason?: string | null;
+    }
+  ): Promise<void> {
+    const sql = `
+      UPDATE face_verifications 
+      SET match_score = ?, 
+          threshold = COALESCE(?, threshold), 
+          matched = ?, 
+          status = ?, 
+          failure_reason = ? 
+      WHERE id = ?
+    `;
+    await dbPool.execute(sql, [
+      data.matchScore ?? null,
+      data.threshold ?? null,
+      data.matched !== undefined ? (data.matched ? 1 : 0) : 0,
+      data.status,
+      data.failureReason ?? null,
+      id,
+    ]);
+  }
 }
 
 export const verificationRepository = new VerificationRepository();

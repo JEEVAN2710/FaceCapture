@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { checkDatabaseHealth } from '../config/database';
+import { isFaceMatchingEnabled } from '../config/appConfig';
 
 const router = Router();
 
@@ -15,6 +16,9 @@ router.get('/', async (_req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
       service: 'SingleFaceCapture Backend API',
       version: '1.0.0',
+    },
+    config: {
+      isFaceMatchingEnabled: isFaceMatchingEnabled(),
     },
     database: {
       type: 'MySQL',

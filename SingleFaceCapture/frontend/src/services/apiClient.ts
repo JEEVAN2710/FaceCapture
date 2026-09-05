@@ -22,7 +22,8 @@ export interface ApiResponse<T = unknown> {
 export interface VerificationResponse {
   success: boolean;
   verificationId: number;
-  status: 'PENDING' | 'PROCESSING' | 'MATCHED' | 'NOT_MATCHED' | 'FAILED';
+  status: 'PENDING' | 'PROCESSING' | 'MATCHED' | 'NOT_MATCHED' | 'FAILED' | 'BYPASSED' | 'DISABLED';
+  isFaceMatchingEnabled?: boolean;
   matchScore?: number;
   threshold?: number;
   matched?: boolean;
@@ -169,6 +170,7 @@ export class ApiClient {
     panDocumentId: number;
     faceCaptureId: number;
     autoVerify?: boolean;
+    isMatch?: boolean;
   }): Promise<VerificationResponse> {
     return this.postJson('/api/face-verification', { ...data, autoVerify: true }) as Promise<VerificationResponse>;
   }

@@ -42,7 +42,7 @@ export interface FaceCaptureRow extends RowDataPacket {
   created_at: Date;
 }
 
-export type VerificationStatus = 'PENDING' | 'PROCESSING' | 'MATCHED' | 'NOT_MATCHED' | 'FAILED';
+export type VerificationStatus = 'PENDING' | 'PROCESSING' | 'MATCHED' | 'NOT_MATCHED' | 'FAILED' | 'BYPASSED' | 'DISABLED';
 
 export interface FaceVerificationRow extends RowDataPacket {
   id: number;
@@ -130,11 +130,20 @@ export interface CreateVerificationDto {
   userId: number;
   panDocumentId: number;
   faceCaptureId: number;
+  isMatch?: boolean;
 }
 
 export interface CreateVerificationResponse {
   success: boolean;
   verificationId: number;
   status: VerificationStatus;
+  isFaceMatchingEnabled?: boolean;
+  matchScore?: number;
+  threshold?: number;
+  matched?: boolean;
+  failureReason?: string;
+  panFaceDetected?: boolean;
+  liveFaceDetected?: boolean;
+  panCroppedFace?: string;
   message?: string;
 }
