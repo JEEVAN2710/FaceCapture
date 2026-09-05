@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'glass';
+  variant?: 'primary' | 'secondary' | 'amber' | 'danger' | 'ghost' | 'glass';
   size?: 'sm' | 'md' | 'lg' | 'icon';
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
@@ -33,15 +33,17 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantStyles = {
     primary:
-      'bg-apple-accent hover:bg-emerald-400 text-black font-semibold shadow-glow-green focus:ring-apple-accent',
+      'bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-semibold shadow-glow-primary focus:ring-amber-500',
+    amber:
+      'bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold shadow-glow-primary focus:ring-amber-500',
     secondary:
-      'bg-zinc-800 hover:bg-zinc-700 text-white border border-white/10 focus:ring-zinc-500',
+      'bg-slate-800/90 hover:bg-slate-700/90 text-white border border-slate-700/60 focus:ring-amber-500/50',
     danger:
-      'bg-apple-red hover:bg-red-500 text-white shadow-glow-red focus:ring-apple-red',
+      'bg-rose-600 hover:bg-rose-500 text-white shadow-glow-red focus:ring-rose-500',
     ghost:
       'bg-transparent hover:bg-white/10 text-white focus:ring-white/20',
     glass:
-      'glass-button text-white hover:border-white/30 focus:ring-white/30',
+      'glass-button text-white hover:border-amber-500/40 focus:ring-amber-500/30',
   };
 
   return (

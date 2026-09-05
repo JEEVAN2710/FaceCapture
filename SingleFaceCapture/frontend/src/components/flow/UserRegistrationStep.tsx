@@ -52,9 +52,9 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
   };
 
   return (
-    <div className="min-h-screen w-full bg-black text-white p-4 flex flex-col items-center justify-center select-none overflow-y-auto">
-      {/* Background Ambient Glow */}
-      <div className="absolute w-[400px] h-[400px] rounded-full bg-blue-600/15 blur-[120px] pointer-events-none" />
+    <div className="min-h-screen w-full bg-slate-950 text-slate-100 p-4 flex flex-col items-center justify-center select-none overflow-y-auto relative grid-pattern">
+      {/* Background Aurora Glow */}
+      <div className="aurora-glow-blob w-[500px] h-[500px] bg-amber-500/20 top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 blur-[140px]" />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
@@ -62,26 +62,26 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
         transition={{ duration: 0.35 }}
         className="w-full max-w-md relative z-10"
       >
-        <Card className="p-6 sm:p-8 flex flex-col gap-6 shadow-2xl border-white/15 bg-zinc-950/80 backdrop-blur-xl">
+        <Card variant="glass-card" className="p-6 sm:p-8 flex flex-col gap-6 shadow-2xl">
           {/* Header */}
           <div className="flex flex-col items-center text-center gap-2">
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-500/40 text-apple-accent flex items-center justify-center mb-1">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-1 shadow-glow-primary">
               <ShieldCheck className="w-6 h-6 stroke-[2.2]" />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-apple-accent">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
               Step 1 of 3 · Identity Verification
             </span>
-            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-100 tracking-tight">
               Create User Profile
             </h1>
-            <p className="text-xs text-zinc-400 max-w-xs">
+            <p className="text-xs text-slate-400 max-w-xs">
               Enter your details to initiate the biometric KYC and verification workflow.
             </p>
           </div>
 
           {/* Error Alert */}
           {error && (
-            <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs flex items-start gap-2 animate-fadeIn">
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2 animate-fadeIn">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -90,9 +90,9 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
           {/* Form */}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Full Name <span className="text-red-400">*</span></span>
+              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-amber-400/80" />
+                <span>Full Name <span className="text-rose-400">*</span></span>
               </label>
               <input
                 type="text"
@@ -103,15 +103,15 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
                 }}
                 placeholder="e.g. John Doe"
                 disabled={isLoading}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/15 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-apple-accent transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
                 autoFocus
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Email Address <span className="text-zinc-500 font-normal">(Optional)</span></span>
+              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-amber-400/80" />
+                <span>Email Address <span className="text-slate-500 font-normal">(Optional)</span></span>
               </label>
               <input
                 type="email"
@@ -122,7 +122,7 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
                 }}
                 placeholder="e.g. john@example.com"
                 disabled={isLoading}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/15 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-apple-accent transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
             </div>
 
@@ -133,7 +133,7 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
                 size="lg"
                 disabled={isLoading || !fullName.trim()}
                 rightIcon={isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-                className="w-full justify-center"
+                className="w-full justify-center shadow-glow-primary"
               >
                 {isLoading ? 'Creating User in Database...' : 'Continue to PAN Upload'}
               </Button>
