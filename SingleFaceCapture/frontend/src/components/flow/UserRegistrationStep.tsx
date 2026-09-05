@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { User, Mail, ArrowRight, ShieldCheck, Loader2, AlertCircle } from 'lucide-react';
+import { User, Mail, ArrowRight, ShieldCheck, Loader2, AlertCircle, MapPin } from 'lucide-react';
 import { Button } from '../common/Button';
 import { Card } from '../common/Card';
 import { apiClient } from '../../services/apiClient';
+import { useLiveGeolocation } from '../../hooks/useLiveGeolocation';
 
 interface UserRegistrationStepProps {
   onSuccess: (user: { userId: number; fullName: string; email: string }) => void;
@@ -14,6 +15,8 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const { isGpsActive, accuracy, requestCoordinates, permissionState } = useLiveGeolocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,9 +71,27 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
             <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-1 shadow-glow-primary">
               <ShieldCheck className="w-6 h-6 stroke-[2.2]" />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-              Step 1 of 3 · Identity Verification
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                Step 1 of 3 · Identity Verification
+              </span>
+              <button
+                type="button"
+                onClick={() => requestCoordinates()}
+                className={`text-[10px] px-2.5 py-0.5 rounded-full border flex items-center gap-1 transition-all ${
+                  isGpsActive
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    : permissionState === 'denied'
+                    ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                    : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25 cursor-pointer'
+                }`}
+              >
+                <MapPin className="w-2.5 h-2.5" />
+                <span>
+                  {isGpsActive ? `GPS Ready (±${accuracy}m)` : permissionState === 'denied' ? 'Location Blocked' : 'Enable Device GPS'}
+                </span>
+              </button>
+            </div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-100 tracking-tight">
               Create User Profile
             </h1>

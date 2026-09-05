@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useSingleBiometricCaptureSession } from '../hooks/useSingleBiometricCaptureSession';
+import { useLiveGeolocation } from '../hooks/useLiveGeolocation';
 import { CinematicCameraView } from '../components/camera/CinematicCameraView';
 import { CentralStatusBanner } from '../components/status/CentralStatusBanner';
 import { PoseTargetBox } from '../components/face-guide/PoseTargetBox';
@@ -21,6 +22,7 @@ import {
   Hand,
   User as UserIcon,
   CreditCard,
+  MapPin,
 } from 'lucide-react';
 
 interface SingleFaceCapturePageProps {
@@ -72,6 +74,8 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
     restartStream,
   } = useSingleBiometricCaptureSession({ user, pan });
 
+  const { isGpsActive, accuracy: gpsAccuracy, requestCoordinates, permissionState: gpsPermissionState } = useLiveGeolocation();
+
   // If capture is complete, render Single Photo Completion Screen with MySQL summary
   if (activeScreen === 'COMPLETION') {
     return (
@@ -107,16 +111,15 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
         <div className="flex items-center justify-between w-full">
           {/* Brand Badge */}
           <div className="flex items-center gap-2">
-            <div className="px-2.5 py-1.5 rounded-2xl bg-zinc-900/80 border border-white/10 backdrop-blur-md flex items-center gap-2 shadow-lg">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full glass-panel text-white font-semibold text-xs tracking-wider">
               <ShieldCheck className="w-4 h-4 text-apple-accent" />
-              <span className="text-xs font-bold text-white tracking-wide">SingleFaceCapture</span>
+              <span>FaceCapture Pro</span>
             </div>
 
             {user && (
-              <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900/80 border border-white/10 text-[11px] text-zinc-300">
+              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900/80 border border-white/10 text-[11px] text-zinc-300">
                 <UserIcon className="w-3 h-3 text-blue-400" />
-                <span className="font-semibold text-white">{user.fullName}</span>
-                <span className="text-zinc-500 font-mono">#{user.userId}</span>
+                <span className="font-semibold text-white truncate max-w-[100px]">{user.fullName}</span>
               </div>
             )}
 
@@ -134,8 +137,27 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
             )}
           </div>
 
-          {/* Biometric Mandatory Security Indicators */}
+          {/* Biometric Mandatory Security Indicators & GPS Lock */}
           <div className="hidden sm:flex items-center gap-2">
+            {/* Real-time Hardware GPS Indicator */}
+            <button
+              type="button"
+              onClick={() => requestCoordinates()}
+              className={`px-3 py-1 rounded-full text-xs font-medium border backdrop-blur-md transition-all flex items-center gap-1.5 ${
+                isGpsActive
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 shadow-glow-green'
+                  : gpsPermissionState === 'denied'
+                  ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                  : 'bg-amber-500/15 border-amber-500/30 text-amber-300 animate-pulse cursor-pointer'
+              }`}
+              title="Click to refresh device GPS coordinates"
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              <span>
+                {isGpsActive ? `GPS ±${gpsAccuracy}m ✓` : gpsPermissionState === 'denied' ? 'GPS Denied' : 'Acquiring GPS...'}
+              </span>
+            </button>
+
             {/* Mandatory Liveness Indicator */}
             <div
               className={`px-3 py-1 rounded-full text-xs font-medium border backdrop-blur-md transition-all flex items-center gap-1.5 ${

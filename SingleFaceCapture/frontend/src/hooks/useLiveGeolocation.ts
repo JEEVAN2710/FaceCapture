@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 export interface GeoLocationState {
   latitude: number | null;
@@ -7,6 +7,7 @@ export interface GeoLocationState {
   error: string | null;
   isLoading: boolean;
   permissionState: 'prompt' | 'granted' | 'denied' | 'unsupported';
+  isGpsActive: boolean;
 }
 
 export interface LiveCoordinates {
@@ -15,20 +16,56 @@ export interface LiveCoordinates {
   accuracy: number;
 }
 
+// Module-level cache so GPS fix is instantly preserved across page navigation
+let globalLatestGps: LiveCoordinates | null = null;
+
 /**
- * Hook to request and maintain high-accuracy GPS hardware coordinates
+ * Hook to continuously track and maintain high-accuracy device hardware GPS
  */
 export function useLiveGeolocation() {
   const [geoState, setGeoState] = useState<GeoLocationState>({
-    latitude: null,
-    longitude: null,
-    accuracy: null,
+    latitude: globalLatestGps?.latitude || null,
+    longitude: globalLatestGps?.longitude || null,
+    accuracy: globalLatestGps?.accuracy || null,
     error: null,
     isLoading: false,
     permissionState: 'prompt',
+    isGpsActive: globalLatestGps !== null,
   });
 
+  const watchIdRef = useRef<number | null>(null);
+
+  const updateCoordinates = useCallback((position: GeolocationPosition) => {
+    const lat = position.coords.latitude;
+    const lng = position.coords.longitude;
+    const acc = Math.round(position.coords.accuracy);
+
+    const coords: LiveCoordinates = {
+      latitude: lat,
+      longitude: lng,
+      accuracy: acc,
+    };
+
+    globalLatestGps = coords;
+
+    setGeoState({
+      latitude: lat,
+      longitude: lng,
+      accuracy: acc,
+      error: null,
+      isLoading: false,
+      permissionState: 'granted',
+      isGpsActive: true,
+    });
+
+    return coords;
+  }, []);
+
   const requestCoordinates = useCallback(async (): Promise<LiveCoordinates | null> => {
+    if (globalLatestGps) {
+      return globalLatestGps;
+    }
+
     if (!navigator.geolocation) {
       setGeoState((prev) => ({
         ...prev,
@@ -43,46 +80,32 @@ export function useLiveGeolocation() {
     return new Promise<LiveCoordinates | null>((resolve) => {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          const lat = position.coords.latitude;
-          const lng = position.coords.longitude;
-          const acc = Math.round(position.coords.accuracy);
-
-          setGeoState({
-            latitude: lat,
-            longitude: lng,
-            accuracy: acc,
-            error: null,
-            isLoading: false,
-            permissionState: 'granted',
-          });
-
-          resolve({
-            latitude: lat,
-            longitude: lng,
-            accuracy: acc,
-          });
+          const coords = updateCoordinates(position);
+          resolve(coords);
         },
         (err) => {
-          console.warn('Geolocation acquisition notice:', err.message);
+          console.warn('GPS location request warning:', err.message);
           setGeoState((prev) => ({
             ...prev,
             isLoading: false,
             error: err.message,
             permissionState: err.code === 1 ? 'denied' : prev.permissionState,
           }));
-          resolve(null); // Return null so capture flow never blocks if user denies GPS
+          resolve(globalLatestGps || null);
         },
         {
-          enableHighAccuracy: true, // Forces physical hardware GPS
-          timeout: 8000,
-          maximumAge: 0,
+          enableHighAccuracy: true, // Forces real hardware GPS / cellular triangulation
+          timeout: 10000,
+          maximumAge: 10000,
         }
       );
     });
-  }, []);
+  }, [updateCoordinates]);
 
-  // Check initial permission status if supported
+  // Continuously watch GPS position in background
   useEffect(() => {
+    if (!navigator.geolocation) return;
+
     if (typeof navigator !== 'undefined' && 'permissions' in navigator) {
       navigator.permissions
         .query({ name: 'geolocation' as PermissionName })
@@ -102,12 +125,41 @@ export function useLiveGeolocation() {
         .catch(() => {});
     }
 
-    // Prefetch location in background so it's instantly available when auto-capture fires
+    // Start continuous hardware watch
+    try {
+      watchIdRef.current = navigator.geolocation.watchPosition(
+        (pos) => {
+          updateCoordinates(pos);
+        },
+        (err) => {
+          console.warn('Geolocation continuous watch notice:', err.message);
+          if (err.code === 1) {
+            setGeoState((prev) => ({ ...prev, permissionState: 'denied', error: 'Location permission denied by user' }));
+          }
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 5000,
+          timeout: 12000,
+        }
+      );
+    } catch (e) {
+      console.warn('Could not initialize watchPosition:', e);
+    }
+
+    // Initial trigger
     requestCoordinates();
-  }, [requestCoordinates]);
+
+    return () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
+  }, [requestCoordinates, updateCoordinates]);
 
   return {
     ...geoState,
     requestCoordinates,
+    getLatestCoordinates: () => globalLatestGps,
   };
 }
