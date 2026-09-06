@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
+    "start:dev": "npm run dev",
     "build": "tsc && vite build",
     "preview": "vite preview --host"
   },
