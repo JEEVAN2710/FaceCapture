@@ -6,6 +6,8 @@ import { Card } from '../common/Card';
 import { apiClient } from '../../services/apiClient';
 import { useLiveGeolocation } from '../../hooks/useLiveGeolocation';
 
+import { DeviceLocationPrompt } from '../common/DeviceLocationPrompt';
+
 interface UserRegistrationStepProps {
   onSuccess: (user: { userId: number; fullName: string; email: string }) => void;
 }
@@ -31,6 +33,11 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
         setError('Please enter a valid email address');
         return;
       }
+    }
+
+    // Trigger location prompt proactively on user submission gesture
+    if (!isGpsActive) {
+      requestCoordinates().catch(() => {});
     }
 
     setIsLoading(true);
@@ -107,6 +114,9 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
               <span>{error}</span>
             </div>
           )}
+
+          {/* Device Location Banner */}
+          <DeviceLocationPrompt inline />
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">

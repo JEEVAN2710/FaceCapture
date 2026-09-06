@@ -10,6 +10,7 @@ import { SingleCompletionScreen } from './SingleCompletionScreen';
 import { Button } from '../components/common/Button';
 import { LivenessDebugOverlay } from '../components/dev/LivenessDebugOverlay';
 import { PhoneHandoffModal } from '../components/camera/PhoneHandoffModal';
+import { DeviceLocationPrompt } from '../components/common/DeviceLocationPrompt';
 import {
   ShieldCheck,
   HelpCircle,
@@ -428,7 +429,10 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
       {/* 5. Help Modal */}
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
 
-      {/* 5. Developer Liveness Debug Overlay */}
+      {/* 6. Active Device Location Permission Prompt */}
+      <DeviceLocationPrompt />
+
+      {/* 7. Developer Liveness Debug Overlay */}
       <LivenessDebugOverlay />
 
       {/* 6. Interactive Mock State Controller (Dev testing) */}

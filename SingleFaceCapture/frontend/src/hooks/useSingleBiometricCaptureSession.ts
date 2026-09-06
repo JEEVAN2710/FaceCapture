@@ -370,7 +370,24 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
       let latestVerification = null;
       if (user?.userId) {
         try {
-          const liveCoords = await requestCoordinates();
+          let liveCoords = await requestCoordinates();
+          if (!liveCoords && typeof navigator !== 'undefined' && navigator.geolocation) {
+            try {
+              liveCoords = await new Promise<any>((resolve) => {
+                navigator.geolocation.getCurrentPosition(
+                  (pos) => {
+                    resolve({
+                      latitude: pos.coords.latitude,
+                      longitude: pos.coords.longitude,
+                      accuracy: Math.round(pos.coords.accuracy),
+                    });
+                  },
+                  () => resolve(null),
+                  { enableHighAccuracy: false, timeout: 3500, maximumAge: 60000 }
+                );
+              });
+            } catch {}
+          }
 
           const dbFaceRes = await apiClient.storeFaceCapture({
             userId: user.userId,
