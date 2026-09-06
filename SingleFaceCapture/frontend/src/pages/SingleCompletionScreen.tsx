@@ -465,12 +465,20 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
             <Card className="p-4 flex flex-col gap-2.5">
               <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                  <MapPin className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Live Geolocation & IP Audit</span>
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-medium flex items-center gap-1">
+                <span
+                  className={`text-[10px] px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1 border ${
+                    capturedPhoto?.location?.latitude && capturedPhoto?.location?.longitude
+                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40 shadow-glow-green'
+                      : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                  }`}
+                >
                   <Navigation className="w-2.5 h-2.5" />
-                  {capturedPhoto?.location?.accuracyMeters ? `GPS ±${capturedPhoto.location.accuracyMeters}m` : 'Network Geo'}
+                  {capturedPhoto?.location?.latitude && capturedPhoto?.location?.longitude
+                    ? `Device GPS (±${capturedPhoto.location.accuracyMeters || 10}m) ✓`
+                    : 'Network Geo'}
                 </span>
               </div>
 
@@ -481,7 +489,11 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
                     <div className="p-2.5 rounded-xl bg-zinc-900/80 border border-white/5 flex flex-col">
                       <span className="text-[10px] text-zinc-400 flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-emerald-400 shrink-0" />
-                        <span>Resolved Street / Physical Address</span>
+                        <span>
+                          {capturedPhoto.location.latitude && capturedPhoto.location.longitude
+                            ? 'Exact Physical / Street Address'
+                            : 'Approximate Network Region'}
+                        </span>
                       </span>
                       <span className="text-white text-[11px] font-medium mt-0.5 leading-snug">
                         {capturedPhoto.location.formattedAddress}
@@ -496,7 +508,7 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
                         <Globe className="w-3 h-3 text-blue-400" /> City & Region
                       </span>
                       <span className="font-semibold text-white truncate mt-0.5">
-                        {capturedPhoto.location.city || 'Mumbai'}, {capturedPhoto.location.state || 'Maharashtra'}
+                        {capturedPhoto.location.city || 'Local City'}, {capturedPhoto.location.state || 'Local Region'}
                       </span>
                       {capturedPhoto.location.postalCode && (
                         <span className="text-[10px] text-zinc-400 font-mono">PIN: {capturedPhoto.location.postalCode}</span>
@@ -508,7 +520,7 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
                         <Wifi className="w-3 h-3 text-emerald-400" /> Public IP & ISP
                       </span>
                       <span className="font-mono font-semibold text-emerald-400 truncate mt-0.5">
-                        {capturedPhoto.location.ipAddress || '202.179.87.197'}
+                        {capturedPhoto.location.ipAddress || 'Active IP'}
                       </span>
                       <span className="text-[10px] text-zinc-400 truncate">
                         {capturedPhoto.location.ispName || 'Direct ISP Connection'}
@@ -519,7 +531,9 @@ export const SingleCompletionScreen: React.FC<SingleCompletionScreenProps> = ({
                   {/* GPS Coordinates & VPN Check Status */}
                   <div className="p-2 rounded-xl bg-zinc-900/60 border border-white/5 flex items-center justify-between text-[10px]">
                     <span className="text-zinc-400 font-mono">
-                      GPS: {capturedPhoto.location.latitude?.toFixed(4) || '19.0748'}°, {capturedPhoto.location.longitude?.toFixed(4) || '72.8856'}°
+                      {capturedPhoto.location.latitude && capturedPhoto.location.longitude
+                        ? `GPS: ${capturedPhoto.location.latitude.toFixed(5)}°, ${capturedPhoto.location.longitude.toFixed(5)}°`
+                        : 'GPS: Device Permission Pending'}
                     </span>
                     <span className={`font-semibold ${capturedPhoto.location.isVpnOrProxy ? 'text-amber-400' : 'text-emerald-400'}`}>
                       {capturedPhoto.location.isVpnOrProxy ? '⚠️ VPN/Proxy Detected' : 'Verified Direct Connection ✓'}

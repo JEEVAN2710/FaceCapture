@@ -16,21 +16,38 @@ export interface LiveCoordinates {
   accuracy: number;
 }
 
-// Module-level cache so GPS fix is instantly preserved across page navigation
-let globalLatestGps: LiveCoordinates | null = null;
+// Module-level and SessionStorage cache so GPS fix is instantly preserved across page navigation
+const getStoredGps = (): LiveCoordinates | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = sessionStorage.getItem('face_capture_device_gps');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.latitude && parsed.longitude) {
+        return parsed;
+      }
+    }
+  } catch {}
+  return null;
+};
+
+let globalLatestGps: LiveCoordinates | null = getStoredGps();
 
 /**
  * Hook to continuously track and maintain high-accuracy device hardware GPS
  */
 export function useLiveGeolocation() {
-  const [geoState, setGeoState] = useState<GeoLocationState>({
-    latitude: globalLatestGps?.latitude || null,
-    longitude: globalLatestGps?.longitude || null,
-    accuracy: globalLatestGps?.accuracy || null,
-    error: null,
-    isLoading: false,
-    permissionState: 'prompt',
-    isGpsActive: globalLatestGps !== null,
+  const [geoState, setGeoState] = useState<GeoLocationState>(() => {
+    const initial = globalLatestGps || getStoredGps();
+    return {
+      latitude: initial?.latitude || null,
+      longitude: initial?.longitude || null,
+      accuracy: initial?.accuracy || null,
+      error: null,
+      isLoading: false,
+      permissionState: initial ? 'granted' : 'prompt',
+      isGpsActive: initial !== null,
+    };
   });
 
   const watchIdRef = useRef<number | null>(null);
@@ -47,6 +64,9 @@ export function useLiveGeolocation() {
     };
 
     globalLatestGps = coords;
+    try {
+      sessionStorage.setItem('face_capture_device_gps', JSON.stringify(coords));
+    } catch {}
 
     setGeoState({
       latitude: lat,
@@ -62,7 +82,8 @@ export function useLiveGeolocation() {
   }, []);
 
   const requestCoordinates = useCallback(async (): Promise<LiveCoordinates | null> => {
-    if (globalLatestGps) {
+    // If we already have a recent high-accuracy fix (within 100m), return immediately
+    if (globalLatestGps && globalLatestGps.accuracy && globalLatestGps.accuracy <= 100) {
       return globalLatestGps;
     }
 
@@ -77,29 +98,40 @@ export function useLiveGeolocation() {
 
     setGeoState((prev) => ({ ...prev, isLoading: true, error: null }));
 
-    return new Promise<LiveCoordinates | null>((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const coords = updateCoordinates(position);
-          resolve(coords);
-        },
-        (err) => {
-          console.warn('GPS location request warning:', err.message);
-          setGeoState((prev) => ({
-            ...prev,
-            isLoading: false,
-            error: err.message,
-            permissionState: err.code === 1 ? 'denied' : prev.permissionState,
-          }));
-          resolve(globalLatestGps || null);
-        },
-        {
-          enableHighAccuracy: true, // Forces real hardware GPS / cellular triangulation
-          timeout: 10000,
-          maximumAge: 10000,
-        }
-      );
-    });
+    const getPos = (options: PositionOptions) =>
+      new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, options);
+      });
+
+    try {
+      // Tier 1: Try High Accuracy hardware GPS (5s timeout)
+      const pos = await getPos({
+        enableHighAccuracy: true,
+        timeout: 5000,
+        maximumAge: 10000,
+      });
+      return updateCoordinates(pos);
+    } catch (err1: any) {
+      console.warn('Tier 1 GPS hardware fix notice, falling back to Tier 2 network/cell triangulation...', err1.message);
+      try {
+        // Tier 2: Triangulation via cellular / Wi-Fi networks (instant indoors)
+        const pos2 = await getPos({
+          enableHighAccuracy: false,
+          timeout: 6000,
+          maximumAge: 60000,
+        });
+        return updateCoordinates(pos2);
+      } catch (err2: any) {
+        console.warn('Tier 2 location request failed:', err2.message);
+        setGeoState((prev) => ({
+          ...prev,
+          isLoading: false,
+          error: err2.message,
+          permissionState: err2.code === 1 ? 'denied' : prev.permissionState,
+        }));
+        return globalLatestGps || null;
+      }
+    }
   }, [updateCoordinates]);
 
   // Continuously watch GPS position in background
@@ -120,6 +152,9 @@ export function useLiveGeolocation() {
               ...prev,
               permissionState: result.state as any,
             }));
+            if (result.state === 'granted') {
+              requestCoordinates();
+            }
           };
         })
         .catch(() => {});
@@ -160,6 +195,6 @@ export function useLiveGeolocation() {
   return {
     ...geoState,
     requestCoordinates,
-    getLatestCoordinates: () => globalLatestGps,
+    getLatestCoordinates: () => globalLatestGps || getStoredGps(),
   };
 }

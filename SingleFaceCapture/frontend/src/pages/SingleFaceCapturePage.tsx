@@ -255,34 +255,50 @@ export const SingleFaceCapturePage: React.FC<SingleFaceCapturePageProps> = ({
         </div>
 
         {/* Mobile Badges */}
-        <div className="flex justify-center sm:hidden w-full gap-2 pt-0.5">
+        <div className="flex justify-center flex-wrap sm:hidden w-full gap-1.5 pt-0.5">
+          {/* Mobile GPS Pill */}
+          <button
+            type="button"
+            onClick={() => requestCoordinates()}
+            className={`px-2 py-0.5 rounded-full text-[10px] font-medium border backdrop-blur-md flex items-center gap-1 transition-all ${
+              isGpsActive
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                : gpsPermissionState === 'denied'
+                ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                : 'bg-amber-500/15 border-amber-500/30 text-amber-300 animate-pulse'
+            }`}
+          >
+            <MapPin className="w-2.5 h-2.5" />
+            <span>{isGpsActive ? `GPS ±${gpsAccuracy}m ✓` : 'Acquiring GPS...'}</span>
+          </button>
+
           <span
-            className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium border backdrop-blur-md flex items-center gap-1 ${
+            className={`px-2 py-0.5 rounded-full text-[10px] font-medium border backdrop-blur-md flex items-center gap-1 ${
               isLivenessPassed
                 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                 : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
             }`}
           >
-            <Fingerprint className="w-3 h-3" />
+            <Fingerprint className="w-2.5 h-2.5" />
             <span>{isLivenessPassed ? 'Liveness ✓' : 'Blink Req'}</span>
           </span>
 
           {requireRemoveGlasses && (
             <span
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium border backdrop-blur-md flex items-center gap-1 ${
+              className={`px-2 py-0.5 rounded-full text-[10px] font-medium border backdrop-blur-md flex items-center gap-1 ${
                 isWearingGlasses
                   ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
                   : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
               }`}
             >
-              <Glasses className="w-3 h-3" />
+              <Glasses className="w-2.5 h-2.5" />
               <span>{isWearingGlasses ? 'Remove Glasses' : 'No Glasses ✓'}</span>
             </span>
           )}
 
           {isOccluded && (
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium border bg-red-500/20 border-red-500/40 text-red-300 flex items-center gap-1 animate-pulse">
-              <Hand className="w-3 h-3" />
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-medium border bg-red-500/20 border-red-500/40 text-red-300 flex items-center gap-1 animate-pulse">
+              <Hand className="w-2.5 h-2.5" />
               <span>Uncover Face</span>
             </span>
           )}
