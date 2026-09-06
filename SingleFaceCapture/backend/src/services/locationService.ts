@@ -93,6 +93,49 @@ export class LocationService {
   }
 
   /**
+   * Helper to clean, order, and deduplicate address components for clean human readability
+   */
+  private static formatCleanAddress(components: {
+    premise?: string;
+    road?: string;
+    suburb?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+    country?: string;
+  }): string {
+    const rawParts = [
+      components.premise,
+      components.road,
+      components.suburb,
+      components.city,
+      components.state,
+      components.postalCode ? `PIN: ${components.postalCode}` : undefined,
+      components.country,
+    ].filter(Boolean) as string[];
+
+    const cleaned: string[] = [];
+    for (const part of rawParts) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      const lower = trimmed.toLowerCase();
+      // Skip redundant administrative substrings (e.g. if 'Pune' is already present, skip 'Pune District')
+      const isRedundant = cleaned.some(
+        (existing) =>
+          existing.toLowerCase() === lower ||
+          (existing.length > 3 && lower.includes(existing.toLowerCase()) && lower.includes('district')) ||
+          (existing.length > 3 && lower.includes(existing.toLowerCase()) && lower.includes('subdistrict')) ||
+          (existing.length > 3 && lower.includes(existing.toLowerCase()) && lower.includes('taluka'))
+      );
+      if (!isRedundant) {
+        cleaned.push(trimmed);
+      }
+    }
+
+    return cleaned.join(', ');
+  }
+
+  /**
    * Helper to reverse-geocode exact device hardware GPS coordinates to street/locality address
    */
   private static async reverseGeocodeGps(lat: number, lon: number): Promise<{
@@ -104,10 +147,10 @@ export class LocationService {
     suburb?: string;
     road?: string;
   } | null> {
-    // 1. Try Nominatim OpenStreetMap with explicit User-Agent
+    // 1. Try Photon (Fast Elasticsearch OpenStreetMap Reverse Geocoder ~300ms)
     try {
-      const nominatimRes = await new Promise<any>((resolve) => {
-        const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
+      const photonRes = await new Promise<any>((resolve) => {
+        const url = `https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`;
         const req = https.get(
           url,
           {
@@ -136,20 +179,96 @@ export class LocationService {
         });
       });
 
+      if (photonRes && photonRes.features && photonRes.features.length > 0) {
+        const p = photonRes.features[0].properties;
+        const premise = (p.name && p.name !== p.street && p.name !== p.city) ? p.name : (p.housenumber ? `No. ${p.housenumber}` : undefined);
+        const road = p.street || undefined;
+        const suburb = p.district || p.locality || undefined;
+        const city = p.city || p.town || p.county || undefined;
+        const state = p.state || undefined;
+        const country = p.country || 'India';
+        const postalCode = p.postcode || undefined;
+
+        const formattedAddress = this.formatCleanAddress({
+          premise,
+          road,
+          suburb,
+          city,
+          state,
+          postalCode,
+          country,
+        });
+
+        if (formattedAddress && (road || suburb || city)) {
+          return {
+            formattedAddress,
+            city: city || undefined,
+            state: state || undefined,
+            country: country || undefined,
+            postalCode: postalCode || undefined,
+            suburb: suburb || undefined,
+            road: road || undefined,
+          };
+        }
+      }
+    } catch (err: any) {
+      logger.warn(`Photon reverse geocode notice: ${err.message}`);
+    }
+
+    // 2. Try Nominatim OpenStreetMap (High Precision Level 18 with explicit User-Agent)
+    try {
+      const nominatimRes = await new Promise<any>((resolve) => {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
+        const req = https.get(
+          url,
+          {
+            headers: {
+              'User-Agent': 'FaceCaptureKYC-Application/1.0 (support@facecapture.local)',
+              Accept: 'application/json',
+            },
+            timeout: 5000,
+          },
+          (res) => {
+            let data = '';
+            res.on('data', (c) => (data += c));
+            res.on('end', () => {
+              try {
+                resolve(JSON.parse(data));
+              } catch {
+                resolve(null);
+              }
+            });
+          }
+        );
+        req.on('error', () => resolve(null));
+        req.on('timeout', () => {
+          req.destroy();
+          resolve(null);
+        });
+      });
+
       if (nominatimRes && nominatimRes.address) {
         const addr = nominatimRes.address;
-        const road = addr.road || addr.pedestrian || addr.street || '';
-        const suburb = addr.suburb || addr.neighbourhood || addr.residential || addr.subdistrict || '';
-        const city = addr.city || addr.town || addr.village || addr.county || addr.state_district || '';
-        const state = addr.state || '';
-        const country = addr.country || '';
-        const postalCode = addr.postcode || '';
-        const formattedAddress =
-          nominatimRes.display_name ||
-          [road, suburb, city, state, postalCode, country].filter(Boolean).join(', ');
+        const premise = addr.amenity || addr.building || addr.shop || addr.office || addr.house_name || addr.house_number || undefined;
+        const road = addr.road || addr.street || addr.pedestrian || addr.residential || undefined;
+        const suburb = addr.suburb || addr.neighbourhood || addr.quarter || addr.subdistrict || undefined;
+        const city = addr.city || addr.town || addr.village || addr.municipality || addr.city_district || addr.state_district || undefined;
+        const state = addr.state || undefined;
+        const country = addr.country || 'India';
+        const postalCode = addr.postcode || undefined;
+
+        const formattedAddress = this.formatCleanAddress({
+          premise,
+          road,
+          suburb,
+          city,
+          state,
+          postalCode,
+          country,
+        });
 
         return {
-          formattedAddress,
+          formattedAddress: formattedAddress || nominatimRes.display_name,
           city: city || undefined,
           state: state || undefined,
           country: country || undefined,
@@ -162,11 +281,11 @@ export class LocationService {
       logger.warn(`Nominatim reverse geocode notice: ${err.message}`);
     }
 
-    // 2. Fallback to BigDataCloud reverse geocoding API
+    // 3. Fallback to BigDataCloud reverse geocoding API
     try {
       const bdcRes = await new Promise<any>((resolve) => {
         const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
-        const req = https.get(url, { timeout: 3500 }, (res) => {
+        const req = https.get(url, { timeout: 4000 }, (res) => {
           let data = '';
           res.on('data', (c) => (data += c));
           res.on('end', () => {
@@ -185,16 +304,23 @@ export class LocationService {
       });
 
       if (bdcRes && (bdcRes.locality || bdcRes.city)) {
-        const locality = bdcRes.locality || bdcRes.city || '';
-        const city = bdcRes.city || bdcRes.principalSubdivision || '';
-        const state = bdcRes.principalSubdivision || '';
-        const country = bdcRes.countryName || '';
-        const postalCode = bdcRes.postcode || '';
-        const formattedAddress = [locality, city, state, postalCode, country].filter(Boolean).join(', ');
+        const locality = bdcRes.locality || undefined;
+        const city = bdcRes.city || bdcRes.principalSubdivision || undefined;
+        const state = bdcRes.principalSubdivision || undefined;
+        const country = bdcRes.countryName || 'India';
+        const postalCode = bdcRes.postcode || undefined;
+
+        const formattedAddress = this.formatCleanAddress({
+          suburb: locality,
+          city,
+          state,
+          postalCode,
+          country,
+        });
 
         return {
           formattedAddress,
-          city: locality || city || undefined,
+          city: city || locality || undefined,
           state: state || undefined,
           country: country || undefined,
           postalCode: postalCode || undefined,
@@ -204,7 +330,7 @@ export class LocationService {
       logger.warn(`BigDataCloud reverse geocode notice: ${err.message}`);
     }
 
-    // 3. Fallback to NodeGeocoder
+    // 4. Fallback to NodeGeocoder
     try {
       const geoResults = await geocoder.reverse({ lat, lon });
       if (geoResults && geoResults.length > 0) {
