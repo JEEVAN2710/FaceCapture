@@ -51,12 +51,17 @@ export const useFaceDetection = (
       setAiError(null);
 
       try {
-        await Promise.all([
-          faceLandmarkerService.initialize(),
-          PhoneDetector.init(),
-        ]);
+        // 1. Initialize FaceLandmarker on the critical path
+        await faceLandmarkerService.initialize();
         if (isMounted) {
           setIsAiLoading(false);
+        }
+
+        // 2. Load PhoneDetector ONLY on desktop devices in background (non-blocking)
+        if (!isMobileDevice) {
+          PhoneDetector.init().catch((err) => {
+            console.warn('Non-critical: PhoneDetector background load notice:', err);
+          });
         }
       } catch (err: unknown) {
         console.error('Face landmarker initialization failed:', err);
@@ -76,7 +81,7 @@ export const useFaceDetection = (
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [isMobileDevice]);
 
   const lastPhoneDetectTimeRef = useRef<number>(0);
 

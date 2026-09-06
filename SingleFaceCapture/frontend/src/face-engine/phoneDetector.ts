@@ -24,7 +24,11 @@ export class PhoneDetector {
    * Initializes the lightweight MobileNet COCO-SSD model for real-time device / phone detection
    */
   public static async init(): Promise<void> {
-    if (this.model || this.isLoading) return;
+    const isMobileDevice =
+      typeof navigator !== 'undefined' &&
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+
+    if (isMobileDevice || this.model || this.isLoading) return;
     this.isLoading = true;
 
     try {

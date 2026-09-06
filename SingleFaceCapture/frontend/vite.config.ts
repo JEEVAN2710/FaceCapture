@@ -5,6 +5,17 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), basicSsl()],
+  optimizeDeps: {
+    include: [
+      '@mediapipe/tasks-vision',
+      'framer-motion',
+      'lucide-react',
+      'clsx',
+      'tailwind-merge',
+      'qrcode.react',
+      'canvas-confetti',
+    ],
+  },
   server: {
     host: '0.0.0.0',
     port: 5173,

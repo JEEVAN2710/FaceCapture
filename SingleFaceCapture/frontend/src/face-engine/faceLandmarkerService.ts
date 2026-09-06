@@ -34,19 +34,36 @@ class FaceLandmarkerService {
 
         const vision = await FilesetResolver.forVisionTasks(wasmCdn);
 
-        this.landmarker = await FaceLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: modelUrl,
-            delegate: 'GPU',
-          },
-          outputFaceBlendshapes: true, // Enables high-precision neural blink & eye state tracking
-          outputFacialTransformationMatrixes: true, // Enables precise 3D head pose matrix
-          runningMode: 'VIDEO',
-          numFaces: 2, // Detect up to 2 faces to flag multiple people while preserving 60 FPS mobile performance
-          minFaceDetectionConfidence: 0.45, // Continuous stable tracking during head turns
-          minFacePresenceConfidence: 0.45,
-          minTrackingConfidence: 0.45,
-        });
+        try {
+          this.landmarker = await FaceLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: modelUrl,
+              delegate: 'GPU',
+            },
+            outputFaceBlendshapes: true, // Enables high-precision neural blink & eye state tracking
+            outputFacialTransformationMatrixes: true, // Enables precise 3D head pose matrix
+            runningMode: 'VIDEO',
+            numFaces: 2, // Detect up to 2 faces to flag multiple people while preserving 60 FPS mobile performance
+            minFaceDetectionConfidence: 0.45, // Continuous stable tracking during head turns
+            minFacePresenceConfidence: 0.45,
+            minTrackingConfidence: 0.45,
+          });
+        } catch (gpuErr) {
+          console.warn('GPU delegate failed on device, falling back to CPU delegate:', gpuErr);
+          this.landmarker = await FaceLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: modelUrl,
+              delegate: 'CPU',
+            },
+            outputFaceBlendshapes: true,
+            outputFacialTransformationMatrixes: true,
+            runningMode: 'VIDEO',
+            numFaces: 1,
+            minFaceDetectionConfidence: 0.45,
+            minFacePresenceConfidence: 0.45,
+            minTrackingConfidence: 0.45,
+          });
+        }
 
         this.isInitializing = false;
         return this.landmarker;
