@@ -135,27 +135,14 @@ export function useLiveGeolocation() {
         const result = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
         if (!isMounted) return;
 
-        const wasDeniedOrPrompt = prevPermRef.current === 'denied' || prevPermRef.current === 'prompt';
         const isNowGranted = result.state === 'granted';
-
         prevPermRef.current = result.state as any;
 
         if (isNowGranted) {
           setGeoState((prev) => ({ ...prev, permissionState: 'granted' }));
           requestCoordinates();
-
-          // If the user just turned on permission from a blocked state, trigger auto-reload
-          if (wasDeniedOrPrompt && typeof window !== 'undefined') {
-            const hasReloaded = sessionStorage.getItem('face_capture_auto_reloaded');
-            if (!hasReloaded) {
-              sessionStorage.setItem('face_capture_auto_reloaded', 'true');
-              setTimeout(() => {
-                window.location.reload();
-              }, 400);
-            }
-          }
         } else {
-          sessionStorage.removeItem('face_capture_auto_reloaded');
+
           activeLiveGps = null;
           setGeoState((prev) => ({
             ...prev,
@@ -175,6 +162,7 @@ export function useLiveGeolocation() {
         // Query unsupported (e.g. Safari iOS)
       }
     };
+
 
     checkPermissionStatus();
 

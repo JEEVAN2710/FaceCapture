@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, Navigation, X, AlertTriangle, RefreshCw, Smartphone, Monitor, HelpCircle } from 'lucide-react';
+import { MapPin, Navigation, X, AlertTriangle, Smartphone, Monitor, HelpCircle } from 'lucide-react';
 import { Button } from './Button';
 import { useLiveGeolocation } from '../../hooks/useLiveGeolocation';
 
@@ -41,8 +41,19 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
   };
 
 
-  const handleReload = () => {
-    window.location.reload();
+  // Automatically close help modal when location becomes active/granted in-place
+  React.useEffect(() => {
+    if (isGpsActive || permissionState === 'granted') {
+      setShowHelpModal(false);
+    }
+  }, [isGpsActive, permissionState]);
+
+  const handleVerifyInPlace = async () => {
+    const coords = await requestCoordinates();
+    if (coords) {
+      setShowHelpModal(false);
+      if (onLocationGranted) onLocationGranted();
+    }
   };
 
   if (isGpsActive || isDismissed) {
@@ -183,7 +194,7 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
                     <MapPin className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-white">How to Unblock Location</h3>
+                    <h3 className="text-base font-bold text-white">How to Enable Location</h3>
                     <p className="text-xs text-zinc-400">Follow these 2 quick steps in your browser</p>
                   </div>
                 </div>
@@ -256,9 +267,9 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
                         3
                       </div>
                       <div className="flex flex-col gap-0.5">
-                        <span className="font-semibold text-zinc-200">Tap "Reload Page" Below</span>
+                        <span className="font-semibold text-zinc-200">Return to this Tab</span>
                         <span className="text-zinc-400 text-[11px]">
-                          Reloading will immediately activate high-accuracy device GPS.
+                          Your device GPS will automatically activate in-place without losing your current progress!
                         </span>
                       </div>
                     </div>
@@ -294,9 +305,9 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
                         3
                       </div>
                       <div className="flex flex-col gap-0.5">
-                        <span className="font-semibold text-zinc-200">Click "Reload Page" Below</span>
+                        <span className="font-semibold text-zinc-200">Click "Lock Location Now" Below</span>
                         <span className="text-zinc-400 text-[11px]">
-                          The page will reload and lock your device coordinates.
+                          Location will instantly lock in-place without page refresh.
                         </span>
                       </div>
                     </div>
@@ -309,11 +320,12 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
                 <Button
                   type="button"
                   variant="primary"
-                  onClick={handleReload}
-                  leftIcon={<RefreshCw className="w-4 h-4" />}
+                  onClick={handleVerifyInPlace}
+                  isLoading={isLoading}
+                  leftIcon={<Navigation className="w-4 h-4" />}
                   className="w-full justify-center py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-glow-green"
                 >
-                  🔄 Reload Page Now
+                  📍 Verify & Lock Location Now
                 </Button>
                 <button
                   type="button"
@@ -333,4 +345,5 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
     </>
   );
 };
+
 
