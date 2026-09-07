@@ -5,6 +5,7 @@ import * as geolib from 'geolib';
 import http from 'http';
 import https from 'https';
 import { logger } from '../utils/logger';
+import { isAccurateLocationEnabled } from '../config/appConfig';
 
 export interface LocationMetadata {
   ipAddress: string;
@@ -373,9 +374,29 @@ export class LocationService {
       }
     }
 
+    // If Accurate Location & GPS Audit is DISABLED in .env
+    const isLocationEnabled = isAccurateLocationEnabled();
+    if (!isLocationEnabled) {
+      logger.info('⚡ Accurate Device GPS & Location Audit is DISABLED by configuration (IS_ACCURATE_LOCATION_ENABLED=false)');
+      return {
+        ipAddress: resolvedIp,
+        latitude: null,
+        longitude: null,
+        accuracyMeters: null,
+        formattedAddress: 'Location Audit Disabled by Config',
+        city: 'Local',
+        state: null,
+        postalCode: null,
+        country: 'India',
+        ispName: 'Local Network',
+        isVpnOrProxy: false,
+      };
+    }
+
     // 1. IP Lookup (Local geoip-lite + external ISP enrichment)
     const localGeo = geoip.lookup(resolvedIp);
     const ipDetails = await this.lookupIpDetails(resolvedIp);
+
 
     const ispName = ipDetails.isp || (localGeo ? 'Local ISP Gateway' : 'Broadband / Cellular');
     let city = ipDetails.city || localGeo?.city || null;

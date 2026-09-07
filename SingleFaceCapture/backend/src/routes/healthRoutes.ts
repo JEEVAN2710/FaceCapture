@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { checkDatabaseHealth } from '../config/database';
-import { isFaceMatchingEnabled } from '../config/appConfig';
+import { isFaceMatchingEnabled, isAccurateLocationEnabled } from '../config/appConfig';
 
 const router = Router();
 
@@ -19,7 +19,9 @@ router.get('/', async (_req: Request, res: Response) => {
     },
     config: {
       isFaceMatchingEnabled: isFaceMatchingEnabled(),
+      isAccurateLocationEnabled: isAccurateLocationEnabled(),
     },
+
     database: {
       type: 'MySQL',
       status: dbHealth.status,

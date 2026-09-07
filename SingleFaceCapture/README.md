@@ -568,10 +568,14 @@ DB_NAME=face_capture_db
 DB_USER=root
 DB_PASSWORD=YOUR_PASSWORD
 
-# Biometric Verification Modules
+# Biometric & Location Feature Flags
 # Set to 'true' to enforce strict 80% PAN card face matching.
-# Set to 'false' to run capture-only mode with full liveness, GPS, and anti-spoofing.
+# Set to 'false' to run capture-only mode with full liveness and anti-spoofing.
 IS_FACE_MATCHING_ENABLED=true
+
+# Set to 'true' to capture hardware GPS coordinates, reverse-geocode street address, and audit VPN distance.
+# Set to 'false' to disable accurate GPS location tracking and geocoding.
+IS_ACCURATE_LOCATION_ENABLED=true
 ```
 
 | Variable | Type | Default | Description |
@@ -585,6 +589,8 @@ IS_FACE_MATCHING_ENABLED=true
 | `DB_USER` | `string` | `root` | MySQL user account |
 | `DB_PASSWORD` | `string` | `""` | MySQL user password |
 | `IS_FACE_MATCHING_ENABLED` | `boolean` | `true` | Enables/disables deep PAN facial recognition comparison |
+| `IS_ACCURATE_LOCATION_ENABLED` | `boolean` | `true` | Enables/disables hardware device GPS capture, street geocoding, and VPN distance audit |
+
 
 ### Frontend Configuration: `SingleFaceCapture/frontend/vite.config.ts`
 
