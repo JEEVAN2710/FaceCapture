@@ -171,7 +171,7 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
   );
 
   // 3. Live Geolocation capture hook
-  const { requestCoordinates } = useLiveGeolocation();
+  const { requestCoordinates, isGpsActive, getLatestCoordinates } = useLiveGeolocation();
 
   const holdTrackerRef = useRef<HoldSteadyTracker>(new HoldSteadyTracker(400));
   const isExecutingCaptureRef = useRef<boolean>(false);
@@ -370,24 +370,8 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
       let latestVerification = null;
       if (user?.userId) {
         try {
-          let liveCoords = await requestCoordinates();
-          if (!liveCoords && typeof navigator !== 'undefined' && navigator.geolocation) {
-            try {
-              liveCoords = await new Promise<any>((resolve) => {
-                navigator.geolocation.getCurrentPosition(
-                  (pos) => {
-                    resolve({
-                      latitude: pos.coords.latitude,
-                      longitude: pos.coords.longitude,
-                      accuracy: Math.round(pos.coords.accuracy),
-                    });
-                  },
-                  () => resolve(null),
-                  { enableHighAccuracy: false, timeout: 3500, maximumAge: 60000 }
-                );
-              });
-            } catch {}
-          }
+          // Only send live GPS coordinates if permission was actively granted
+          const liveCoords = isGpsActive ? (getLatestCoordinates() || await requestCoordinates()) : null;
 
           const dbFaceRes = await apiClient.storeFaceCapture({
             userId: user.userId,
@@ -395,9 +379,9 @@ export const useSingleBiometricCaptureSession = (props?: UseSingleBiometricCaptu
             qualityScore: qualityResult?.overallQualityScore || 96,
             brightnessScore: qualityResult?.lighting.score || 95,
             sharpnessScore: qualityResult?.sharpness.sharpnessScore || 95,
-            latitude: liveCoords?.latitude,
-            longitude: liveCoords?.longitude,
-            accuracy: liveCoords?.accuracy,
+            latitude: liveCoords?.latitude ?? undefined,
+            longitude: liveCoords?.longitude ?? undefined,
+            accuracy: liveCoords?.accuracy ?? undefined,
             livenessSessionId,
             livenessVerificationToken: authToken,
           });

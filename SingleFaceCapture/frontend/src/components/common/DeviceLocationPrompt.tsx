@@ -66,8 +66,8 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
             )}
             <span>
               {isDenied
-                ? 'Location is blocked in browser settings.'
-                : 'Device location needed for verified KYC.'}
+                ? 'Location is blocked in browser settings. Please enable it.'
+                : 'Location is not enabled. Please enable device location.'}
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -84,7 +84,7 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
                   : 'bg-amber-500 hover:bg-amber-400 text-black'
               }`}
             >
-              {isDenied ? 'How to Enable' : 'Allow GPS'}
+              {isDenied ? 'How to Enable' : 'Enable Location'}
             </Button>
           </div>
         </div>
@@ -117,12 +117,12 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-white tracking-tight">
-                      {isDenied ? 'Location Permission Blocked 🔒' : 'Enable Device GPS Location'}
+                      {isDenied ? 'Location Permission Blocked 🔒' : 'Location is not enabled'}
                     </h4>
                     <p className="text-[11px] text-zinc-400 leading-tight mt-0.5">
                       {isDenied
-                        ? 'Your browser blocked location access. Tap below to see how to enable it in 2 taps.'
-                        : 'Tap below to trigger the browser prompt and verify real-time device location.'}
+                        ? 'Location is blocked in browser settings. Please enable it to capture verified device location.'
+                        : 'Please enable device location to proceed with verified biometric KYC.'}
                     </p>
                   </div>
                 </div>
@@ -145,7 +145,7 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
                     leftIcon={<HelpCircle className="w-3.5 h-3.5" />}
                     className="w-full justify-center text-xs py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold shadow-lg"
                   >
-                    📖 How to Unblock Location (2 Steps)
+                    📖 How to Enable Location (2 Steps)
                   </Button>
                 ) : (
                   <Button
@@ -157,7 +157,7 @@ export const DeviceLocationPrompt: React.FC<DeviceLocationPromptProps> = ({
                     leftIcon={<Navigation className="w-3.5 h-3.5" />}
                     className="w-full justify-center text-xs py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-glow-green"
                   >
-                    📍 Tap to Allow Browser Location
+                    📍 Tap to Enable Location
                   </Button>
                 )}
               </div>

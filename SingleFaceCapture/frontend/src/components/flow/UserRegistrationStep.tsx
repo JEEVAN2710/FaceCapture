@@ -95,7 +95,7 @@ export const UserRegistrationStep: React.FC<UserRegistrationStepProps> = ({ onSu
               >
                 <MapPin className="w-2.5 h-2.5" />
                 <span>
-                  {isGpsActive ? `GPS Ready (±${accuracy}m)` : permissionState === 'denied' ? 'Location Blocked' : 'Enable Device GPS'}
+                  {isGpsActive ? `GPS Active (±${accuracy}m) ✓` : permissionState === 'denied' ? 'Location Blocked 🔒' : 'Location Not Enabled ⚠️'}
                 </span>
               </button>
             </div>
