@@ -123,31 +123,43 @@ export function useLiveGeolocation() {
         return updateCoordinates(pos2);
       } catch (err2: any) {
         console.warn('Tier 2 location request failed:', err2.message);
+        const isPermDenied = err2.code === 1;
         setGeoState((prev) => ({
           ...prev,
           isLoading: false,
-          error: err2.message,
-          permissionState: err2.code === 1 ? 'denied' : prev.permissionState,
+          error: isPermDenied
+            ? 'Location access was blocked in browser settings. Please enable location permissions.'
+            : err2.message,
+          permissionState: isPermDenied ? 'denied' : prev.permissionState,
         }));
         return globalLatestGps || null;
       }
     }
   }, [updateCoordinates]);
 
-  // Continuously watch GPS position in background
+  // Query permission state and start watch ONLY when granted
   useEffect(() => {
     if (!navigator.geolocation) return;
+
+    let isMounted = true;
 
     if (typeof navigator !== 'undefined' && 'permissions' in navigator) {
       navigator.permissions
         .query({ name: 'geolocation' as PermissionName })
         .then((result) => {
+          if (!isMounted) return;
           setGeoState((prev) => ({
             ...prev,
             permissionState: result.state as any,
           }));
 
+          // If already granted by browser, proactively fetch coordinates and start background watch
+          if (result.state === 'granted') {
+            requestCoordinates();
+          }
+
           result.onchange = () => {
+            if (!isMounted) return;
             setGeoState((prev) => ({
               ...prev,
               permissionState: result.state as any,
@@ -157,10 +169,29 @@ export function useLiveGeolocation() {
             }
           };
         })
-        .catch(() => {});
+        .catch(() => {
+          // If permission query fails (e.g. Safari), do not mark as denied
+        });
     }
 
-    // Start continuous hardware watch
+    return () => {
+      isMounted = false;
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
+  }, [requestCoordinates]);
+
+  // When permissionState becomes granted, maintain continuous watch
+  useEffect(() => {
+    if (geoState.permissionState !== 'granted' || !navigator.geolocation) {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+      return;
+    }
+
     try {
       watchIdRef.current = navigator.geolocation.watchPosition(
         (pos) => {
@@ -168,9 +199,6 @@ export function useLiveGeolocation() {
         },
         (err) => {
           console.warn('Geolocation continuous watch notice:', err.message);
-          if (err.code === 1) {
-            setGeoState((prev) => ({ ...prev, permissionState: 'denied', error: 'Location permission denied by user' }));
-          }
         },
         {
           enableHighAccuracy: true,
@@ -182,15 +210,13 @@ export function useLiveGeolocation() {
       console.warn('Could not initialize watchPosition:', e);
     }
 
-    // Initial trigger
-    requestCoordinates();
-
     return () => {
       if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
       }
     };
-  }, [requestCoordinates, updateCoordinates]);
+  }, [geoState.permissionState, updateCoordinates]);
 
   return {
     ...geoState,
@@ -198,3 +224,4 @@ export function useLiveGeolocation() {
     getLatestCoordinates: () => globalLatestGps || getStoredGps(),
   };
 }
+
