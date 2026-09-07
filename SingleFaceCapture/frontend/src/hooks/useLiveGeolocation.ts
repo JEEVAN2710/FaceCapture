@@ -117,6 +117,10 @@ export function useLiveGeolocation() {
   }, [updateCoordinates]);
 
   // Query browser permission state and strictly synchronize
+  // Track previous permission state to detect when user enables location
+  const prevPermRef = useRef<'prompt' | 'granted' | 'denied' | 'unsupported'>(geoState.permissionState);
+
+  // Query browser permission state and strictly synchronize
   useEffect(() => {
     if (!navigator.geolocation) {
       setGeoState((prev) => ({ ...prev, permissionState: 'unsupported', isGpsActive: false }));
@@ -125,58 +129,73 @@ export function useLiveGeolocation() {
 
     let isMounted = true;
 
-    if (typeof navigator !== 'undefined' && 'permissions' in navigator) {
-      navigator.permissions
-        .query({ name: 'geolocation' as PermissionName })
-        .then((result) => {
-          if (!isMounted) return;
+    const checkPermissionStatus = async () => {
+      if (typeof navigator === 'undefined' || !('permissions' in navigator)) return;
+      try {
+        const result = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
+        if (!isMounted) return;
 
-          if (result.state === 'granted') {
-            setGeoState((prev) => ({ ...prev, permissionState: 'granted' }));
-            requestCoordinates();
-          } else {
-            // Permission is prompt or denied - do NOT report active GPS
-            activeLiveGps = null;
-            setGeoState((prev) => ({
-              ...prev,
-              latitude: null,
-              longitude: null,
-              accuracy: null,
-              permissionState: result.state as any,
-              isGpsActive: false,
-            }));
-          }
+        const wasDeniedOrPrompt = prevPermRef.current === 'denied' || prevPermRef.current === 'prompt';
+        const isNowGranted = result.state === 'granted';
 
-          result.onchange = () => {
-            if (!isMounted) return;
-            if (result.state === 'granted') {
-              setGeoState((prev) => ({ ...prev, permissionState: 'granted' }));
-              requestCoordinates();
-            } else {
-              activeLiveGps = null;
-              setGeoState((prev) => ({
-                ...prev,
-                latitude: null,
-                longitude: null,
-                accuracy: null,
-                permissionState: result.state as any,
-                isGpsActive: false,
-              }));
+        prevPermRef.current = result.state as any;
+
+        if (isNowGranted) {
+          setGeoState((prev) => ({ ...prev, permissionState: 'granted' }));
+          requestCoordinates();
+
+          // If the user just turned on permission from a blocked state, trigger auto-reload
+          if (wasDeniedOrPrompt && typeof window !== 'undefined') {
+            const hasReloaded = sessionStorage.getItem('face_capture_auto_reloaded');
+            if (!hasReloaded) {
+              sessionStorage.setItem('face_capture_auto_reloaded', 'true');
+              setTimeout(() => {
+                window.location.reload();
+              }, 400);
             }
-          };
-        })
-        .catch(() => {
-          // If query unsupported (e.g. Safari iOS), default to unprompted state
-        });
-    }
+          }
+        } else {
+          sessionStorage.removeItem('face_capture_auto_reloaded');
+          activeLiveGps = null;
+          setGeoState((prev) => ({
+            ...prev,
+            latitude: null,
+            longitude: null,
+            accuracy: null,
+            permissionState: result.state as any,
+            isGpsActive: false,
+          }));
+        }
+
+        result.onchange = () => {
+          if (!isMounted) return;
+          checkPermissionStatus();
+        };
+      } catch {
+        // Query unsupported (e.g. Safari iOS)
+      }
+    };
+
+    checkPermissionStatus();
+
+    // Re-check permission automatically when user switches back to this browser tab
+    const handleVisibilityOrFocus = () => {
+      checkPermissionStatus();
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
     return () => {
       isMounted = false;
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
       }
     };
   }, [requestCoordinates]);
+
 
   // When permission is granted, maintain background watch
   useEffect(() => {
